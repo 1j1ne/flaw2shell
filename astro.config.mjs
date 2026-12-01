@@ -21,7 +21,7 @@ import rehypeSections from './src/plugins/rehype-sections.mjs';
 import rehypeExternalLinks from './src/plugins/rehype-external-links.mjs';
 
 export default defineConfig({
-  site: process.env.SITE_URL || 'https://flaw2shell.example',
+  site: process.env.SITE_URL || 'https://flaw2shell.com',
   base: process.env.BASE_PATH || '/',
   trailingSlash: 'ignore',
   output: 'static',

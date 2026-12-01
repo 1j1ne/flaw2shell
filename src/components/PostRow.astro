@@ -12,12 +12,12 @@ const day = fmtDate(p.date);
 const product = p.facts?.product;
 const cweName = nameOf(p.cwe, p.cweLabel);
 ---
-<li class="row" data-id={p.id} data-severity={p.severity} data-difficulty={p.difficulty} data-cwe={p.cwe}>
+<li class={fullDate ? "row row-full" : "row"} data-id={p.id} data-severity={p.severity} data-difficulty={p.difficulty} data-cwe={p.cwe}>
   <time class="row-day" datetime={p.date.toISOString()}>{fullDate ? day : day.slice(5)}</time>
   <a class="row-id" href={href}>{p.id}</a>
   <span class="row-title">
     <a href={href}><T ko={p.title} en={p.titleEn ?? p.title} /></a>
-    <span class="row-meta">{product && <>{product} · </>}{p.cwe} <T ko={cweName.ko} en={cweName.en} />{p.isAi && <> · AI</>}</span>
+    <span class="row-meta">{product && <>{product} · </>}{p.cwe} <T ko={cweName.ko} en={cweName.en} />{p.isAi && <> · AI</>}{p.sample && <> · <span class="row-sample" title="Rendering sample — not a verified advisory">SAMPLE</span></>}</span>
   </span>
   <span class="row-diff"><T k={`diff.${p.difficulty}`} /></span>
   <span class={`row-score sev-${p.severity.toLowerCase()}`} title={`${p.severity} · CVSS ${p.cvss}`}>{p.cvss.toFixed(1)}</span>

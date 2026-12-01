@@ -209,14 +209,16 @@ html:not([data-lang="en"]) .l-en { display: none !important; }
 .month-head h2, .month-head h3 { margin: 0; font-size: 22px; }
 .month-head p { margin: 0; font-size: 13px; color: var(--muted); }
 .rows { list-style: none; margin: 0; padding: 0; }
-.row { display: grid; grid-template-columns: 56px 170px minmax(0, 1fr) 52px 52px; column-gap: 18px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 56px 132px minmax(0, 1fr) 88px 44px; column-gap: 18px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .row[hidden] { display: none; }
-.row-day { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row.row-full { grid-template-columns: 88px 132px minmax(0, 1fr) 88px 44px; }
+.row-day { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row-id { font-size: 14px; font-variant-numeric: tabular-nums; }
 .row-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .row-title a { color: var(--fg); font-size: 16px; line-height: 1.5; }
 .row-meta { font-size: 13px; color: var(--muted); }
-.row-diff { font-size: 12.5px; color: var(--muted); text-align: right; }
+.row-diff { font-size: 12.5px; color: var(--muted); text-align: right; white-space: nowrap; }
+.row-sample { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--med-fg); border: 1px dashed var(--med-line); padding: 0 4px; border-radius: 3px; }
 .row-score { font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .row-score.sev-critical { color: var(--crit-fg); } .row-score.sev-high { color: var(--high-fg); }
 .row-score.sev-medium { color: var(--med-fg); } .row-score.sev-low { color: var(--low-fg); }
@@ -231,7 +233,8 @@ html:not([data-lang="en"]) .l-en { display: none !important; }
 
 @media (max-width: 900px) {
   .home-grid { grid-template-columns: minmax(0, 1fr); }
-  .row { grid-template-columns: 52px minmax(0, 1fr) 48px; row-gap: 2px; }
+  .row, .row.row-full { grid-template-columns: 52px minmax(0, 1fr) 48px; row-gap: 2px; }
+  .row.row-full .row-day { font-size: 12px; white-space: normal; }
   .row .row-id { grid-column: 2; }
   .row .row-score { grid-column: 3; grid-row: 1; }
   .row .row-title { grid-column: 2 / 4; }
@@ -316,6 +319,15 @@ figure.diff pre.astro-code > code { padding: 0; }
 .diff-add::before { color: var(--add-fg); font-weight: 700; }
 .diff-del { background: var(--del-bg); border-left-color: var(--del-line); }
 .diff-del::before { color: var(--del-fg); font-weight: 700; }
+.diff-word { border-radius: 2px; padding: 0 1px; }
+.diff-word-add { background: color-mix(in srgb, var(--add-line) 38%, transparent); box-shadow: inset 0 -2px 0 var(--add-line); }
+.diff-word-del { background: color-mix(in srgb, var(--del-line) 32%, transparent); box-shadow: inset 0 -2px 0 var(--del-line); text-decoration: line-through; text-decoration-color: var(--del-line); }
+@media (max-width: 700px) {
+  /* 좁은 화면에서는 긴 줄 끝의 변경(예: 줄 끝 쉼표)이 가로 스크롤 밖으로 숨지 않게 줄을 감는다 */
+  figure.diff pre.astro-code, figure.diff pre.astro-code > code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+  figure.diff pre.astro-code > code { min-width: 0; }
+  .diff-line { padding-left: 2.4ch; text-indent: -2.4ch; }
+}
 .diff-hunk { background: var(--hunk-bg); }
 .diff-hunk, .diff-hunk span, .diff-meta, .diff-meta span { color: var(--muted) !important; }
 
@@ -384,7 +396,8 @@ figure.flow figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted)
 .qz-choice input { margin-top: 5px; accent-color: var(--fg); }
 .qz-choice:has(input:checked) { border-color: var(--fg); }
 .qz-choice.is-correct { border-color: var(--add-line); background: var(--add-bg); }
-.qz-choice.is-correct span::after { content: "  ✓ 정답 · correct"; font-weight: 700; font-size: 12px; color: var(--add-fg); }
+.qz-choice.is-correct span::after { content: "  ✓ 정답"; font-weight: 700; font-size: 12px; color: var(--add-fg); }
+[data-lang="en"] .qz-choice.is-correct span::after { content: "  ✓ correct"; }
 .qz-choice.is-wrong { border-color: var(--del-line); background: var(--del-bg); }
 .qz-choice.is-wrong span::after { content: "  ✗"; font-weight: 700; font-size: 12px; color: var(--del-fg); }
 .qz-feedback { margin-top: 14px; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: 14.5px; }
@@ -448,12 +461,13 @@ figure.flow figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted)
 }
 
 /* ---------- 취약점 계열 도넛 (dataviz 기본 범주형 팔레트 1~7번, 밝게/어둡게 각각 검증) ---------- */
-.fam-memory { --c: #2a78d6; } .fam-injection { --c: #eb6834; } .fam-web { --c: #1baf7a; } .fam-auth { --c: #eda100; }
-.fam-logic { --c: #e87ba4; } .fam-crypto { --c: #008300; } .fam-ai { --c: #6250d6; } .fam-other { --c: #8a877f; }
-[data-theme="dark"] .fam-memory { --c: #3987e5; } [data-theme="dark"] .fam-injection { --c: #d95926; }
-[data-theme="dark"] .fam-web { --c: #199e70; } [data-theme="dark"] .fam-auth { --c: #c98500; }
-[data-theme="dark"] .fam-logic { --c: #d55181; } [data-theme="dark"] .fam-crypto { --c: #0ca30c; }
-[data-theme="dark"] .fam-ai { --c: #9085e9; } [data-theme="dark"] .fam-other { --c: #7b7972; }
+/* 계열 색: 본문(신문 톤)보다 튀지 않게 채도를 낮춘 색. 색끼리 구분은 되되 눈길은 숫자·라벨로 가게 한다 */
+.fam-memory { --c: #7391b3; } .fam-injection { --c: #c08268; } .fam-web { --c: #77a08c; } .fam-auth { --c: #c2a467; }
+.fam-logic { --c: #b48a9e; } .fam-crypto { --c: #889e6c; } .fam-ai { --c: #8e86b6; } .fam-other { --c: #a6a39b; }
+[data-theme="dark"] .fam-memory { --c: #5b7594; } [data-theme="dark"] .fam-injection { --c: #9a6853; }
+[data-theme="dark"] .fam-web { --c: #5c8170; } [data-theme="dark"] .fam-auth { --c: #9c8452; }
+[data-theme="dark"] .fam-logic { --c: #8f6d7e; } [data-theme="dark"] .fam-crypto { --c: #6d7f56; }
+[data-theme="dark"] .fam-ai { --c: #726b94; } [data-theme="dark"] .fam-other { --c: #6c6a64; }
 .donut { margin: 14px 0 12px; }
 .donut-chart { position: relative; width: 180px; height: 180px; margin: 0 auto 12px; }
 .donut-slice { fill: var(--c); stroke: var(--bg); stroke-width: 2px; stroke-linejoin: round; transition: opacity .15s; cursor: default; }

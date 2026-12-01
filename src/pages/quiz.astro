@@ -17,7 +17,7 @@ const data = {
   ),
 };
 ---
-<Base title="퀴즈 · Quiz" active="quiz">
+<Base title="Quiz" active="quiz">
   <header class="page-head">
     <h1><T k="quiz.title" /></h1>
     <p class="lead"><T k="quiz.lead" /></p>
@@ -31,25 +31,29 @@ const data = {
     <label class="select">
       <span><T ko="범위" en="Scope" /></span>
       <select name="scope" id="qz-scope">
-        <option value="all">전체 · All</option>
-        <option value="post">포스트 문제 · From posts</option>
-        <option value="class">CWE 개념 드릴 · CWE drill</option>
-        {posts.map((p) => <option value={`post:${p.id}`}>{p.id}</option>)}
+        <option value="all" data-ko="전체" data-en="All">All</option>
+        <option value="post" data-ko="포스트 문제" data-en="From posts">From posts</option>
+        <option value="class" data-ko="CWE 개념 드릴" data-en="CWE drill">CWE drill</option>
+        {posts.map((p) => {
+          const short = (t: string) => (t.length > 56 ? t.slice(0, 55) + '…' : t);
+          const en = `${p.id} — ${short(p.titleEn ?? p.title)}`;
+          return <option value={`post:${p.id}`} data-ko={`${p.id} — ${short(p.title)}`} data-en={en}>{en}</option>;
+        })}
       </select>
     </label>
     <label class="select">
       <span><T k="filter.difficulty" /></span>
       <select name="difficulty">
-        <option value="">전체 · All</option>
-        <option value="intro">입문 · Intro</option>
-        <option value="intermediate">중급 · Intermediate</option>
-        <option value="advanced">고급 · Advanced</option>
+        <option value="" data-ko="전체" data-en="All">All</option>
+        <option value="intro" data-ko="입문" data-en="Intro">Intro</option>
+        <option value="intermediate" data-ko="중급" data-en="Intermediate">Intermediate</option>
+        <option value="advanced" data-ko="고급" data-en="Advanced">Advanced</option>
       </select>
     </label>
   </form>
 
   <section id="qz-app" class="quiz-app" aria-live="polite">
-    <noscript><p class="empty">퀴즈는 JavaScript가 필요합니다. / The quiz requires JavaScript.</p></noscript>
+    <noscript><p class="empty"><T ko="퀴즈는 JavaScript가 필요합니다." en="The quiz requires JavaScript." /></p></noscript>
   </section>
 
   <script is:inline type="application/json" id="qz-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
@@ -196,7 +200,12 @@ const data = {
       function render() { mode() === 'cards' ? renderCards() : renderQuiz(); }
 
       form.addEventListener('change', function () { cweFilter = null; start(false); });
-      document.addEventListener('f2s:lang', render);
+      // <option> 안에는 언어 span을 넣을 수 없으므로 data-ko/data-en 으로 현재 언어 글자만 채운다
+      function labelOptions() {
+        form.querySelectorAll('option[data-en]').forEach(function (o) { o.textContent = o.getAttribute('data-' + lang()); });
+      }
+      labelOptions();
+      document.addEventListener('f2s:lang', function () { labelOptions(); render(); });
       document.addEventListener('keydown', function (e) {
         if (mode() !== 'cards' || /input|select|textarea/i.test(document.activeElement.tagName)) return;
         if (e.key === ' ' && document.activeElement.className.indexOf('fc') !== 0) { e.preventDefault(); state.flipped = !state.flipped; render(); }

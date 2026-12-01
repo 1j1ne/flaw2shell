@@ -94,7 +94,7 @@ function arrowDefs(id) {
   return `<defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="flow-arrowhead"/></marker></defs>`;
 }
 
-export function renderFlowSvg(steps, uid) {
+export function renderFlowSvg(steps, uid, lang = 'ko') {
   const n = steps.length;
   // ---- 가로 ----
   const W = 176, GAP = 40, PAD = 4;
@@ -143,10 +143,10 @@ export function renderFlowSvg(steps, uid) {
     .map((s) => `<li>${esc(s.label)}${s.detail ? ` — ${esc(s.detail)}` : ''}</li>`)
     .join('');
   return (
-    `<figure class="flow" role="group" aria-label="익스플로잇 흐름 (개념)">` +
+    `<figure class="flow" role="group" aria-label="${lang === 'en' ? 'Exploit flow (conceptual)' : '익스플로잇 흐름 (개념)'}">` +
     `<div class="flow-scroll">${h}${v}</div>` +
     `<ol class="sr-only">${list}</ol>` +
-    `<figcaption>개념 흐름도 · Conceptual flow — 실행 가능한 페이로드가 아닙니다</figcaption>` +
+    `<figcaption>${lang === 'en' ? 'Conceptual flow — not an executable payload' : '개념 흐름도 — 실행 가능한 페이로드가 아닙니다'}</figcaption>` +
     `</figure>`
   );
 }
@@ -158,12 +158,14 @@ export default function remarkFlow() {
     let hash = 0;
     for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
     const prefix = `f${hash.toString(36)}`;
+    // 영문 번역은 content/posts/en/ 아래에 있다 → 캡션도 그 언어로만 쓴다
+    const lang = /[\\/]posts[\\/]en[\\/]/.test(key) ? 'en' : 'ko';
     let count = 0;
     visit(tree, 'code', (node, index, parent) => {
       if (node.lang !== 'flow' || !parent) return;
       const steps = parseFlow(node.value);
       if (!steps.length) return;
-      parent.children[index] = { type: 'html', value: renderFlowSvg(steps, `${prefix}-${count++}`) };
+      parent.children[index] = { type: 'html', value: renderFlowSvg(steps, `${prefix}-${count++}`, lang) };
     });
   };
 }

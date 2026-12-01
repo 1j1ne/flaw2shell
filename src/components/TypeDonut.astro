@@ -1,0 +1,115 @@
+---
+/**
+ * 취약점 계열 비율 도넛 — CWE 를 계열(FAMILIES)로 묶어 6조각 이하로 유지한다.
+ * 색은 계열에 고정(순위가 바뀌어도 같은 계열은 같은 색), 범례에 이름·건수·비율을 늘 보여 색에만 기대지 않는다.
+ * 팔레트는 dataviz 기본 범주형 1~5번 슬롯(밝게/어둡게 각각 검증). crypto·ai 가 생기면 6·7번 슬롯을 쓴다.
+ */
+import T from './T.astro';
+import type { Post } from '../lib/posts';
+import { FAMILIES, cweFamily, type Family } from '../data/cwe';
+import { url } from '../lib/url';
+
+interface Props { posts: Post[] }
+const { posts } = Astro.props;
+
+const ORDER = Object.keys(FAMILIES) as Family[];
+const counts = new Map<string, number>();
+for (const p of posts) {
+  const f = cweFamily(p.cwe) ?? 'other';
+  counts.set(f, (counts.get(f) ?? 0) + 1);
+}
+const total = posts.length;
+const slices = [...ORDER, 'other' as const]
+  .filter((f) => counts.get(f))
+  .map((f) => ({
+    f,
+    n: counts.get(f)!,
+    pct: 0,
+    name: f === 'other' ? { ko: '기타', en: 'Other' } : FAMILIES[f as Family],
+  }));
+// 비율 합이 정확히 100% 가 되도록 최대 나머지 방식으로 반올림
+{
+  const raw = slices.map((s) => (s.n / total) * 100);
+  slices.forEach((s, i) => (s.pct = Math.floor(raw[i])));
+  let left = 100 - slices.reduce((a, s) => a + s.pct, 0);
+  raw
+    .map((v, i) => ({ i, rem: v - Math.floor(v) }))
+    .sort((a, b) => b.rem - a.rem)
+    .forEach(({ i }) => { if (left > 0) { slices[i].pct++; left--; } });
+}
+
+// 도넛 조각 경로 (12시 방향부터 시계방향)
+const R = 80, r = 50, C = 90;
+const pt = (rad: number, a: number) => [C + rad * Math.sin(a), C - rad * Math.cos(a)];
+let acc = 0;
+const arcs = slices.map((s) => {
+  const a0 = (acc / total) * 2 * Math.PI;
+  acc += s.n;
+  const a1 = (acc / total) * 2 * Math.PI;
+  if (s.n === total) {
+    // 한 계열뿐이면 원 두 개로
+    return { ...s, d: `M ${C} ${C - R} A ${R} ${R} 0 1 1 ${C - 0.01} ${C - R} Z M ${C} ${C - r} A ${r} ${r} 0 1 0 ${C - 0.01} ${C - r} Z` };
+  }
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  const [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1), [x2, y2] = pt(r, a1), [x3, y3] = pt(r, a0);
+  const f = (n: number) => n.toFixed(2);
+  return { ...s, d: `M ${f(x0)} ${f(y0)} A ${R} ${R} 0 ${large} 1 ${f(x1)} ${f(y1)} L ${f(x2)} ${f(y2)} A ${r} ${r} 0 ${large} 0 ${f(x3)} ${f(y3)} Z` };
+});
+const summaryKo = slices.map((s) => `${s.name.ko} ${s.n}건(${s.pct}%)`).join(', ');
+const summaryEn = slices.map((s) => `${s.name.en} ${s.n} (${s.pct}%)`).join(', ');
+---
+<figure class="donut" data-total={total}>
+  <div class="donut-chart">
+    <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label={`취약점 계열 비율: ${summaryKo} / Weakness families: ${summaryEn}`}>
+      {arcs.map((a) => (
+        <path class={`donut-slice fam-${a.f}`} d={a.d} fill-rule="evenodd" data-fam={a.f} data-n={a.n} data-pct={a.pct}>
+          <title>{`${a.name.ko} · ${a.name.en}: ${a.n} (${a.pct}%)`}</title>
+        </path>
+      ))}
+    </svg>
+    <div class="donut-center" aria-hidden="true">
+      <span class="donut-n">{total}</span>
+      <span class="donut-k"><span class="l-ko">건</span><span class="l-en">posts</span></span>
+    </div>
+  </div>
+  <figcaption class="sr-only"><span class="l-ko">{summaryKo}</span><span class="l-en">{summaryEn}</span></figcaption>
+  <ul class="donut-legend">
+    {slices.map((s) => (
+      <li data-fam={s.f}>
+        <a href={s.f === 'other' ? url('classes/') : url(`classes/#fam-${s.f}`)}>
+          <span class={`swatch fam-${s.f}`} aria-hidden="true"></span>
+          <span class="dl-name"><T ko={s.name.ko} en={s.name.en} /></span>
+        </a>
+        <span class="dl-n">{s.n}</span>
+        <span class="dl-pct">{s.pct}%</span>
+      </li>
+    ))}
+  </ul>
+</figure>
+
+<script is:inline>
+  // 조각이나 범례에 올리면 그 계열만 강조하고 가운데에 건수·비율을 보여 준다
+  (function () {
+    document.querySelectorAll('.donut').forEach(function (fig) {
+      var n = fig.querySelector('.donut-n'), k = fig.querySelector('.donut-k');
+      var total = fig.dataset.total, kHtml = k.innerHTML;
+      function on(fam) {
+        fig.classList.add('is-focus');
+        fig.querySelectorAll('[data-fam]').forEach(function (el) { el.classList.toggle('is-on', el.dataset.fam === fam); });
+        var s = fig.querySelector('.donut-slice[data-fam="' + fam + '"]');
+        if (s) { n.textContent = s.dataset.n; k.textContent = s.dataset.pct + '%'; }
+      }
+      function off() {
+        fig.classList.remove('is-focus');
+        fig.querySelectorAll('.is-on').forEach(function (el) { el.classList.remove('is-on'); });
+        n.textContent = total; k.innerHTML = kHtml;
+      }
+      fig.querySelectorAll('[data-fam]').forEach(function (el) {
+        el.addEventListener('mouseenter', function () { on(el.dataset.fam); });
+        el.addEventListener('mouseleave', off);
+        el.addEventListener('focusin', function () { on(el.dataset.fam); });
+        el.addEventListener('focusout', off);
+      });
+    });
+  })();
+</script>

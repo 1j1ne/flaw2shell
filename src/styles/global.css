@@ -446,3 +446,28 @@ figure.flow figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted)
   .dash { grid-template-columns: minmax(0, 1fr); }
   .dash-cell:nth-child(3) { border-top: 1px solid var(--line); }
 }
+
+/* ---------- 취약점 계열 도넛 (dataviz 기본 범주형 팔레트 1~7번, 밝게/어둡게 각각 검증) ---------- */
+.fam-memory { --c: #2a78d6; } .fam-injection { --c: #eb6834; } .fam-web { --c: #1baf7a; } .fam-auth { --c: #eda100; }
+.fam-logic { --c: #e87ba4; } .fam-crypto { --c: #008300; } .fam-ai { --c: #6250d6; } .fam-other { --c: #8a877f; }
+[data-theme="dark"] .fam-memory { --c: #3987e5; } [data-theme="dark"] .fam-injection { --c: #d95926; }
+[data-theme="dark"] .fam-web { --c: #199e70; } [data-theme="dark"] .fam-auth { --c: #c98500; }
+[data-theme="dark"] .fam-logic { --c: #d55181; } [data-theme="dark"] .fam-crypto { --c: #0ca30c; }
+[data-theme="dark"] .fam-ai { --c: #9085e9; } [data-theme="dark"] .fam-other { --c: #7b7972; }
+.donut { margin: 14px 0 12px; }
+.donut-chart { position: relative; width: 180px; height: 180px; margin: 0 auto 12px; }
+.donut-slice { fill: var(--c); stroke: var(--bg); stroke-width: 2px; stroke-linejoin: round; transition: opacity .15s; cursor: default; }
+.donut.is-focus .donut-slice:not(.is-on) { opacity: .25; }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.donut-n { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.donut-k { font-size: 12.5px; color: var(--muted); }
+.donut-legend { list-style: none; margin: 0; padding: 0; }
+.donut-legend li { display: grid; grid-template-columns: minmax(0, 1fr) 2em 3em; align-items: center; column-gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; transition: opacity .15s; }
+.donut-legend li:first-child { border-top: 1px solid var(--line); }
+.donut.is-focus .donut-legend li:not(.is-on) { opacity: .45; }
+.donut-legend a { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--fg); }
+.donut-legend a:hover { color: var(--fg); }
+.swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+.dl-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dl-pct { text-align: right; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.donut + .type-list { margin-top: 18px; }

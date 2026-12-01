@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import T from '../components/T.astro';
 import PostRow from '../components/PostRow.astro';
+import TypeDonut from '../components/TypeDonut.astro';
 import { getPublishedPosts, type Post } from '../lib/posts';
 import { cweName } from '../data/cwe';
 import { NOTES } from '../data/site';
@@ -158,6 +159,7 @@ const noteDate = note ? note.date.slice(5).replace('-', '.') : '';
     <aside class="home-side">
       <section aria-labelledby="types-h">
         <h2 id="types-h" class="side-title"><T ko="취약점 유형별" en="By weakness" /></h2>
+        {posts.length > 0 && <TypeDonut posts={posts} />}
         <ul class="type-list">
           {types.map(([cwe, t]) => (
             <li><a href={url(`class/${cwe}/`)}>{cwe} <T ko={t.label.ko} en={t.label.en} /></a><span>{t.n}</span></li>

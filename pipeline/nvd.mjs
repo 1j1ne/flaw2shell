@@ -33,6 +33,13 @@ export async function fetchRecentCves({ lookbackHours, apiKey }) {
   return out;
 }
 
+/** CVE 하나를 id 로 조회 → normalize() 결과. NVD 에 없으면 null. (사실 확인 단계에서 사용) */
+export async function fetchCveById(id, apiKey) {
+  const data = await fetchJsonWithRetry(`${API}?cveId=${encodeURIComponent(id)}`, apiKey);
+  const cve = data.vulnerabilities?.[0]?.cve;
+  return cve ? normalize(cve) : null;
+}
+
 const RETRYABLE = [403, 429, 500, 502, 503, 504];
 
 /**

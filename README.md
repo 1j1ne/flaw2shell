@@ -5,7 +5,7 @@
 exploit-db식 무기 저장소가 아니라, 결함(flaw)이 어떻게 코드 실행(shell)까지 이어지는지와 **패치가 그 흐름을 어디서 끊는지**를 설명합니다. 무기화된 PoC는 싣지 않습니다.
 
 - 스택: **Astro 5 (static output)** — 선택 이유는 `astro.config.mjs` 상단 주석 참고
-- 콘텐츠: `content/posts/*.md` — `pipeline/` 이 매일 초안을 만들고 사람이 검토해 공개
+- 콘텐츠: `content/posts/*.md` — `pipeline/` 이 매주 초안을 만들고 사람이 검토해 공개
 - 런타임 외부 호출 없음 (폰트 self-host, 검색 인덱스는 정적 JSON, 다이어그램은 빌드타임 인라인 SVG)
 
 ---
@@ -147,17 +147,48 @@ generated_by: pipeline     # 있으면 "파이프라인 생성 · 사람 검토 
 ## 자동 초안 파이프라인 (`pipeline/`)
 
 ```
-매일 09:13 KST (GitHub Actions: cve-pipeline.yml)
- 1) 수집   NVD API 에서 최근 26시간 공개 CVE
+매주 월요일 09:13 KST (GitHub Actions: cve-pipeline.yml)
+ 1) 수집   NVD API 에서 최근 170시간 공개 CVE
  2) 선별   CVSS ≥ 8.0, 이미 있는 글 제외, 패치 링크 있는 것 우선, 최대 3건
- 3) 초안   Claude API (claude-opus-5-5 + 웹 검색/페치로 공식 출처 확인) → 8섹션 초안
- 4) 저장   content/posts/<id>.md, status: needs_review  ← 사이트에 공개되지 않음
-           자동 검사: 무기화 패턴 줄 삭제, 섹션·flow·diff 유무 확인 → 경고로 기록
- 5) 알림   drafts/<날짜> 브랜치로 검토 PR 생성 → REVIEW_EMAIL 로 검토 요청 메일 (PR 링크·검토 메모·경고 포함)
- 6) 공개   사람이 PR 에서 고치고 status: published 로 바꿔 머지 → deploy.yml 이 재배포
+ 3) 초안   Claude API (claude-sonnet-5-5 + 웹 검색/페치로 공식 출처 확인) → 영어 8섹션 초안 → 한국어 번역
+ 4) 저장   content/posts/<id>.md (+ en/<id>.md), status: needs_review  ← 사이트에 공개되지 않음
+           형식 검사: 무기화 패턴 줄 삭제, 섹션·flow·diff 유무 확인 → 경고로 기록
+ 5) 사실확인 pipeline/factcheck.mjs — 아래 "자동 사실 확인" 참고 → 초안마다 ✅/🟡/❌ 판정
+ 6) 알림   drafts/<날짜> 브랜치로 검토 PR 생성 → REVIEW_EMAIL 로 검토 요청 메일 (판정·검토 메모·경고 포함)
+ 7) 공개   사람이 PR 에서 고치고 status: published 로 바꿔 머지 → deploy.yml 이 재배포
 ```
 
-모델에게는 확인한 사실만 쓰고, 확인하지 못한 부분은 `REVIEW_NOTES` 로 따로 보고하도록 지시합니다(메일과 PR 본문에 그대로 들어감). 그래도 AI 초안에는 틀린 내용이 섞일 수 있으니 **공식 출처 대조는 반드시 사람이** 하세요.
+모델에게는 확인한 사실만 쓰고, 확인하지 못한 부분은 `REVIEW_NOTES` 로 따로 보고하도록 지시합니다(메일과 PR 본문에 그대로 들어감).
+
+### 자동 사실 확인 (`pipeline/factcheck.mjs`)
+
+| 검사 | 방법 | 실패 시 |
+| --- | --- | --- |
+| metadata | CVSS·심각도·CWE 를 NVD API 값과 비교 | 점수·심각도 불일치, NVD 에 없는 CVE → ❌ / CWE 다름 → 🟡 |
+| links | 본문 링크마다 HTTP 요청 | 404·410 → ❌ / 403·시간 초과 등(봇 차단 가능) → 🟡 |
+| diff | 본문 diff 의 +/- 줄을 GitHub/GitLab 커밋·PR 의 실제 `.diff` 와 줄 단위 대조 | 실제 커밋에 없는 줄 → ❌ / 커밋 링크 없음 → 🟡 |
+| translation | 한/영 파일의 diff 코드(주석 제외)가 같은지 | 다름 → ❌ |
+| claims (AI) | 초안을 쓰지 않은 별도 Claude 호출이 버전·함수명·근본 원인 등을 공식 문서로 재확인 | 반대 근거·확인 불가 → 🟡 (AI 판단은 ❌ 를 만들지 않음) |
+
+- ❌ 는 **코드 검사로 틀렸다는 게 확인된 경우에만** 나옵니다. 네트워크 오류나 AI 판단은 🟡 까지만 올라갑니다.
+- PR CI(`deploy.yml`)가 PR 에서 바뀐 글을 코드 검사로 다시 확인하고, **`status: published` 글에 ❌ 가 있으면 머지를 막습니다.**
+- AI 교차 검증은 초안마다 Claude 호출이 1번 더 들어 비용이 늘어납니다. 끄려면 Variables 에 `F2S_AI_FACTCHECK=0`.
+
+```bash
+npm run factcheck                              # content/posts 전체 (코드 검사만, 비용 없음)
+npm run factcheck -- content/posts/<id>.md     # 특정 글
+node --env-file=.env pipeline/factcheck.mjs --ai content/posts/<id>.md   # AI 교차 검증 포함
+```
+
+### 메일을 받으면 (검토 순서)
+
+1. 초안마다 붙은 판정을 본다.
+   - ✅ → 한 번 읽어 보고 3번으로.
+   - 🟡 → 🟡 항목만 옆에 적힌 링크를 열어 맞는지 확인하고, 틀리면 고친다.
+   - ❌ → 고칠 자신이 없으면 그 파일(`content/posts/<id>.md`, `content/posts/en/<id>.md`)을 지운다.
+2. "검토 메모(모델 작성)"의 불확실한 부분도 같은 방식으로 확인한다.
+3. 공개할 글만 `status: needs_review` → `status: published` 로 바꿔 PR 브랜치에 커밋한다.
+4. CI 가 통과하면 머지 → 자동 배포. 하나도 공개하지 않을 거면 PR 을 닫는다.
 
 ### GitHub 설정 (한 번만)
 
@@ -173,7 +204,7 @@ generated_by: pipeline     # 있으면 "파이프라인 생성 · 사람 검토 
 
    받는 주소를 Secret 으로 두는 이유: 공개 저장소 코드에 메일 주소가 남으면 스팸 수집 대상이 됩니다.
 2. **Settings → Actions → General** → "Allow GitHub Actions to create and approve pull requests" 체크.
-3. (선택) **Variables** 에 `F2S_MIN_CVSS`, `F2S_MAX_DRAFTS`, `F2S_LOOKBACK_HOURS`.
+3. (선택) **Variables** 에 `F2S_MIN_CVSS`, `F2S_MAX_DRAFTS`, `F2S_LOOKBACK_HOURS`, `F2S_AI_FACTCHECK`.
 4. **Actions → cve-pipeline → Run workflow** 로 바로 한 번 실행해 볼 수 있습니다.
 
 ### 로컬 실행
@@ -184,7 +215,7 @@ node --env-file=.env pipeline/run.mjs        # 초안 생성 + (SMTP 설정 시)
 npm run pipeline:dry                          # Claude 호출 없이 후보 선별만 확인
 ```
 
-비용 상한은 `F2S_MAX_DRAFTS`(실행당 초안 수)로 조절합니다.
+비용 상한은 `F2S_MAX_DRAFTS`(실행당 초안 수)로 조절합니다. 초안 1건당 Claude 호출은 작성·번역·AI 사실 확인 3번입니다.
 
 ---
 

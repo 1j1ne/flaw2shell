@@ -25,11 +25,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # PR 에서 바뀐 글을 찾기 위해
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Fact check (PR 에서 바뀐 글 — published 글에 ❌ 가 있으면 머지 차단)
+        if: github.event_name == 'pull_request'
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          FILES=$(git diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}...HEAD" -- 'content/posts/*.md' | grep -v '/en/' || true)
+          if [ -z "$FILES" ]; then echo "바뀐 글 없음"; exit 0; fi
+          node pipeline/factcheck.mjs --strict-published $FILES
       - name: Build + verify (status gate, 8 sections, weaponized-pattern scan)
         run: npm run build
         env:

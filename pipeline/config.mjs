@@ -15,6 +15,8 @@ export const config = {
   /** 검토 요청 메일 받는 사람 (공개 저장소에 주소가 노출되지 않도록 Secret 으로 넣는다) */
   reviewEmail: process.env.REVIEW_EMAIL || '',
   nvdApiKey: process.env.NVD_API_KEY || '',
+  /** 초안마다 AI 교차 검증(별도 Claude 호출, 웹 확인)을 할지. 끄려면 F2S_AI_FACTCHECK=0 */
+  aiFactcheck: process.env.F2S_AI_FACTCHECK !== '0',
   /** true 면 Claude 호출 없이 후보 선별까지만 (테스트용) */
   dryRun: process.env.F2S_DRY_RUN === '1',
 };

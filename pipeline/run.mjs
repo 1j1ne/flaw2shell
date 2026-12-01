@@ -6,7 +6,8 @@
  *   2) 선별   CVSS 기준 + 이미 있는 글 제외
  *   3) 초안   Claude API 로 8섹션 해설 작성
  *   4) 저장   content/posts/<id>.md  (status: needs_review — 공개되지 않음)
- *   5) 알림   검토 요청 메일 (CI 에서는 PR 생성 후 notify.mjs 가 PR 링크와 함께 발송)
+ *   5) 사실확인 NVD·링크·커밋 diff 자동 대조 + AI 교차 검증 (factcheck.mjs)
+ *   6) 알림   검토 요청 메일 (CI 에서는 PR 생성 후 notify.mjs 가 PR 링크와 함께 발송)
  *
  * 사용: npm run pipeline            (로컬: 초안 생성 + SMTP 설정 시 메일)
  *       npm run pipeline -- --no-mail
@@ -19,6 +20,7 @@ import { config } from './config.mjs';
 import { fetchRecentCves, select } from './nvd.mjs';
 import { writeDraft, translateToKorean } from './draft.mjs';
 import { sendReviewMail } from './notify.mjs';
+import { factCheck, ICON } from './factcheck.mjs';
 import { findWeaponized } from '../src/plugins/safety-patterns.mjs';
 import { SECTIONS, matchSection } from '../src/lib/sections.mjs';
 
@@ -120,11 +122,14 @@ async function main() {
         const enFile = `content/posts/en/${c.id}.md`;
         mkdirSync(join(root, 'content/posts/en'), { recursive: true });
         writeFileSync(join(root, enFile), toMarkdownEn(c, { title: d.title, body: en.body }));
+        console.log(`[pipeline] ${c.id} 사실 확인 중${config.aiFactcheck ? ' (AI 교차 검증 포함)' : ''}…`);
+        const factcheck = await factCheck(file, { nvd: c, ai: config.aiFactcheck, model: config.model });
         result.drafts.push({
           id: c.id, file, title: d.title, cvss: c.cvss, severity: c.severity,
           cwe: cwe ?? '', cweLabel: d.cweLabel, reviewNotes: d.reviewNotes || '- 없음', warnings, model: d.model,
+          factcheck,
         });
-        console.log(`[pipeline] ✓ ${file} + ${enFile}${warnings.length ? ` (경고 ${warnings.length})` : ''}`);
+        console.log(`[pipeline] ✓ ${file} + ${enFile} — 사실 확인 ${ICON[factcheck.overall]}${warnings.length ? ` (형식 경고 ${warnings.length})` : ''}`);
       } catch (e) {
         console.error(`[pipeline] ✗ ${c.id}: ${e.message}`);
         result.errors.push({ id: c.id, error: e.message });

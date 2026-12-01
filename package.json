@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "clean": "rm -rf dist .astro node_modules/.astro",
     "pipeline": "node pipeline/run.mjs",
-    "pipeline:dry": "F2S_DRY_RUN=1 node pipeline/run.mjs --no-mail"
+    "pipeline:dry": "F2S_DRY_RUN=1 node pipeline/run.mjs --no-mail",
+    "factcheck": "node pipeline/factcheck.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.132.0",

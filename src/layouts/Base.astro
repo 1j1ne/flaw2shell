@@ -89,7 +89,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             {nav.map((n) => (
               <a href={url(n.href)} aria-current={active === n.id ? 'page' : undefined}><T k={n.key} /></a>
             ))}
-            <a href={url('rss.xml')} class="l-en" lang="en">RSS</a><a href={url('ko/rss.xml')} class="l-ko">RSS</a>
             <span class="header-tools">
               <button type="button" class="tool-btn" id="lang-toggle" aria-label="Language / 언어"
                 data-href-en={alternates ? url(alternates.en) : undefined} data-href-ko={alternates ? url(alternates.ko) : undefined}>

@@ -93,7 +93,7 @@ const jsonLd = JSON.stringify({
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd} />
   <article class={`post ${hasEn ? 'has-en' : 'no-en'}`}>
     <nav class="crumbs" aria-label="breadcrumb">
-      <a href={url()}><T k="nav.home" /></a><span aria-hidden="true">/</span>
+      <a href={url('archive/')}><T k="nav.home" /></a><span aria-hidden="true">/</span>
       <a href={url(`class/${p.cwe}/`)}>{p.cwe} <T ko={cweName.ko} en={cweName.en} /></a>
     </nav>
 

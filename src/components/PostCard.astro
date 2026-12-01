@@ -1,13 +1,13 @@
 ---
 import type { Post } from '../lib/posts';
 import { fmtDate } from '../lib/posts';
-import { url } from '../lib/url';
+import { url, postPath } from '../lib/url';
 import SeverityBadge from './SeverityBadge.astro';
 import DifficultyBadge from './DifficultyBadge.astro';
 import CweTag from './CweTag.astro';
 import T from './T.astro';
-interface Props { post: Post }
-const { post: p } = Astro.props;
+interface Props { post: Post; lang?: 'en' | 'ko' }
+const { post: p, lang = 'en' } = Astro.props;
 ---
 <article class="card" data-id={p.id} data-severity={p.severity} data-difficulty={p.difficulty} data-cwe={p.cwe}>
   <header class="card-top">
@@ -15,7 +15,7 @@ const { post: p } = Astro.props;
     <time datetime={p.date.toISOString()}>{fmtDate(p.date)}</time>
   </header>
   <h3 class="card-title">
-    <a href={url(`cve/${p.id}/`)}>
+    <a href={url(postPath(p.id, lang))}>
       <span class="card-id">{p.id}</span>
       <span class="card-sub"><T ko={p.title} en={p.titleEn ?? p.title} /></span>
     </a>

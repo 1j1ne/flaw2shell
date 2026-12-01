@@ -64,6 +64,15 @@ pipeline/                ← 자동 초안 파이프라인 (NVD → Claude → n
 | `/ai-security` | LLM/ML 트랙 (track: ai, AI 계열 CWE, ai/llm/ml 태그) + 개념 프라이머 |
 | `/about` | 사이트 목적 + 책임있는 공개 원칙 |
 | `/search.json` | 검색 인덱스 (published 만) |
+| `/ko/cve/[id]` | 같은 글의 한국어 URL (`lang="ko"` 고정). 영어 URL 과 `hreflang` 으로 연결, 언어 버튼이 두 URL 사이를 이동 |
+| `/sitemap.xml` · `/robots.txt` | 검색엔진용 (published 만, 글은 en/ko 대체 URL 포함) |
+| `/rss.xml` · `/ko/rss.xml` | RSS 피드 (최근 50건) |
+| `/llms.txt` | AI 답변 엔진용 사이트 안내 + 글 목록 ([llmstxt.org](https://llmstxt.org)) |
+| `/og/[id].png` | 글별 공유 이미지 1200×630 (빌드 시 satori + resvg 로 생성, 런타임 외부 호출 없음) |
+
+글 상세 페이지에는 `TechArticle` + `BreadcrumbList` JSON-LD(CVE 번호·CWE·공식 출처)가 들어갑니다.
+
+> GitHub Pages 하위 경로(`/flaw2shell/`)에서는 검색엔진이 `robots.txt` 를 읽지 않습니다(도메인 루트만 읽음). Google Search Console·네이버 서치어드바이저에 `sitemap.xml` 주소를 직접 제출하세요. 커스텀 도메인을 연결하면 그대로 동작합니다.
 
 ---
 

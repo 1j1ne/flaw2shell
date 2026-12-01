@@ -1,0 +1,15 @@
+---
+/** 글 상세 — 한국어 URL (/ko/cve/<id>/). 검색엔진에 한국어 페이지로 알린다. 본체는 components/PostPage.astro */
+import PostPage from '../../../components/PostPage.astro';
+import { getPublishedPosts, type Post } from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  // ★ 빌드 게이트: published 만 라우트 생성
+  const posts = await getPublishedPosts();
+  return posts.map((post) => ({ params: { id: post.id }, props: { post, all: posts } }));
+}
+
+interface Props { post: Post; all: Post[] }
+const { post, all } = Astro.props;
+---
+<PostPage post={post} all={all} lang="ko" />

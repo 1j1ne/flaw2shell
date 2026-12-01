@@ -1,0 +1,180 @@
+---
+/**
+ * 글 상세 페이지 본체 — 영어 URL(/cve/<id>/)과 한국어 URL(/ko/cve/<id>/)이 같은 컴포넌트를 쓴다.
+ * 두 언어 본문이 모두 HTML 에 있고(언어 전환은 CSS), URL 마다 기본 언어·hreflang·JSON-LD 만 다르다.
+ */
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import T from './T.astro';
+import SeverityBadge from './SeverityBadge.astro';
+import DifficultyBadge from './DifficultyBadge.astro';
+import CweTag from './CweTag.astro';
+import PostCard from './PostCard.astro';
+import Disclaimer from './Disclaimer.astro';
+import Challenge from './Challenge.astro';
+import { fmtDate, type Post } from '../lib/posts';
+import { SECTIONS } from '../lib/sections.mjs';
+import { url, abs, postPath } from '../lib/url';
+
+interface Props { post: Post; all: Post[]; lang: 'en' | 'ko' }
+const { post: p, all, lang } = Astro.props;
+// ★ 렌더 게이트: 혹시라도 비공개 문서가 들어오면 빌드를 실패시킨다
+if (p.entry.data.status !== 'published') throw new Error(`[gate] ${p.id} is not published`);
+
+const { Content } = await render(p.entry);
+const ContentEn = p.en ? (await render(p.en)).Content : null;
+const hasEn = !!ContentEn;
+const related = all.filter((x) => x.cwe === p.cwe && x.id !== p.id).slice(0, 4);
+// 🚩 챌린지 랩 링크 — 저장소의 labs/<id>/ 로 연결 (기본 브랜치 기준)
+const REPO_TREE = 'https://github.com/1j1ne/flaw2shell/tree/main/';
+const labHref = p.challenge ? REPO_TREE + (p.challenge.lab ?? `labs/${p.id}`) : undefined;
+const isCve = /^CVE-\d{4}-\d{4,}$/i.test(p.id);
+const official = isCve
+  ? [
+      { href: `https://nvd.nist.gov/vuln/detail/${p.id}`, label: 'NVD' },
+      { href: `https://www.cve.org/CVERecord?id=${p.id}`, label: 'CVE.org' },
+    ]
+  : [];
+
+// 언어별 제목·요약 — 한국어 URL 은 한국어, 영어 URL 은 영어(번역이 있을 때)
+const title = lang === 'ko' ? p.title : p.titleEn ?? p.title;
+const summary = lang === 'ko' ? p.summary : p.summaryEn ?? p.summary;
+const alternates = { en: postPath(p.id, 'en'), ko: postPath(p.id, 'ko') };
+const ogImage = `og/${p.id}.png`;
+const cweNum = p.cwe.replace(/\D/g, '');
+
+// GEO/SEO: 검색엔진과 AI 가 "어떤 CVE 에 대한 기술 해설인지" 기계적으로 읽을 수 있게 구조화 데이터를 넣는다
+const org = { '@type': 'Organization', name: 'flaw2shell', url: abs('') };
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'TechArticle',
+      headline: `${p.id} — ${title}`.slice(0, 110),
+      description: summary,
+      inLanguage: lang,
+      url: abs(postPath(p.id, lang)),
+      mainEntityOfPage: abs(postPath(p.id, lang)),
+      image: abs(ogImage),
+      datePublished: p.date.toISOString(),
+      author: org,
+      publisher: org,
+      isAccessibleForFree: true,
+      proficiencyLevel: p.difficulty === 'intro' ? 'Beginner' : 'Expert',
+      keywords: [p.id, p.cwe, p.cweLabel, `CVSS ${p.cvss}`, p.severity, ...p.tags].join(', '),
+      about: [
+        { '@type': 'Thing', name: p.id, identifier: p.id, sameAs: official.map((o) => o.href) },
+        ...(cweNum ? [{ '@type': 'DefinedTerm', name: p.cweLabel, termCode: p.cwe, url: `https://cwe.mitre.org/data/definitions/${cweNum}.html` }] : []),
+      ],
+      citation: official.map((o) => o.href),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'flaw2shell', item: abs('') },
+        { '@type': 'ListItem', position: 2, name: p.cwe, item: abs(`class/${p.cwe}/`) },
+        { '@type': 'ListItem', position: 3, name: p.id, item: abs(postPath(p.id, lang)) },
+      ],
+    },
+  ],
+}).replace(/</g, '\\u003c');
+---
+<Base title={`${p.id} — ${title}`} description={summary} lang={lang} alternates={alternates} ogImage={ogImage} ogType="article">
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd} />
+  <article class={`post ${hasEn ? 'has-en' : 'no-en'}`}>
+    <nav class="crumbs" aria-label="breadcrumb">
+      <a href={url()}><T k="nav.home" /></a><span aria-hidden="true">/</span>
+      <a href={url(`class/${p.cwe}/`)}>{p.cwe}</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{p.id}</span>
+    </nav>
+
+    <header class="post-head">
+      <h1 class="post-id">{p.id}</h1>
+      <p class="post-title"><T ko={p.title} en={p.titleEn ?? p.title} /></p>
+      <div class="post-meta">
+        <SeverityBadge severity={p.severity} cvss={p.cvss} size="md" />
+        <CweTag cwe={p.cwe} label={p.cweLabel} />
+        <DifficultyBadge difficulty={p.difficulty} inferred={p.difficultyInferred} />
+        {p.isAi && <a class="chip chip-ai" href={url('ai-security/')}>AI</a>}
+        <time datetime={p.date.toISOString()}>{fmtDate(p.date)}</time>
+        {p.generatedBy && (
+          <span class="chip chip-gen" title={`generated_by: ${p.generatedBy}`}>
+            <span aria-hidden="true">⚙</span> <T k="post.generated" />
+          </span>
+        )}
+      </div>
+      {official.length > 0 && (
+        <p class="post-official">
+          <span><T k="post.officialRefs" />:</span>
+          {official.map((o) => <a class="ext" href={o.href} target="_blank" rel="noopener noreferrer external">{o.label}</a>)}
+          <a href="#references" class="to-refs l-ko">References ↓</a><a href={hasEn ? '#en-references' : '#references'} class="to-refs l-en">References ↓</a>
+        </p>
+      )}
+    </header>
+
+    {p.sample && <div class="notice notice-sample" role="note"><strong>SAMPLE</strong> <T k="post.sample" /></div>}
+    <Disclaimer />
+
+    <div class="post-grid">
+      <aside class="toc" aria-label="목차 / Contents">
+        <details open>
+          <summary><T k="post.toc" /></summary>
+          <ol class="toc-list toc-ko">
+            {SECTIONS.map((s) => (
+              <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
+                <a href={`#${s.key}`} data-target={s.key}><span class="toc-n">{s.n}</span>{s.ko}</a>
+              </li>
+            ))}
+          </ol>
+          <ol class="toc-list toc-en" lang="en">
+            {SECTIONS.map((s) => (
+              <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
+                <a href={`#${hasEn ? 'en-' : ''}${s.key}`} data-target={`${hasEn ? 'en-' : ''}${s.key}`}><span class="toc-n">{s.n}</span>{s.en}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+        <a class="toc-quiz" href={url(`quiz/?post=${p.id}`)}>✎ <T k="post.quizCta" /></a>
+      </aside>
+
+      <div class="post-main">
+        {!hasEn && <p class="notice notice-lang only-en" role="note" lang="en"><T k="post.noTranslation" /></p>}
+        {p.missingSections.length > 0 && (
+          <p class="notice notice-warn" role="note">
+            <T k="post.missing" />: {p.missingSections.join(', ')}
+          </p>
+        )}
+        <div class="prose body-ko" lang="ko"><Content /></div>
+        {ContentEn && <div class="prose body-en" lang="en"><ContentEn /></div>}
+        {p.challenge && <Challenge data={p.challenge} labHref={labHref} />}
+      </div>
+    </div>
+
+    {related.length > 0 && (
+      <section class="related">
+        <h2><T k="post.related" /> · {p.cwe}</h2>
+        <div class="cards">{related.map((r) => <PostCard post={r} lang={lang} />)}</div>
+      </section>
+    )}
+  </article>
+
+  <script is:inline>
+    // 모바일에서는 목차를 접어 본문이 먼저 보이게
+    if (window.matchMedia('(max-width: 960px)').matches) {
+      var det = document.querySelector('.toc details'); if (det) det.open = false;
+    }
+    // 목차 현재 섹션 하이라이트
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('.toc-list a'));
+      if (!('IntersectionObserver' in window) || !links.length) return;
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var id = e.target.id;
+          links.forEach(function (a) { a.classList.toggle('active', a.dataset.target === id); });
+        });
+      }, { rootMargin: '-15% 0px -75% 0px' });
+      document.querySelectorAll('.prose h2[id]').forEach(function (h) { io.observe(h); });
+    })();
+  </script>
+</Base>

@@ -4,10 +4,22 @@ import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
 import T from '../components/T.astro';
 import { UI } from '../lib/i18n';
-import { url } from '../lib/url';
+import { url, abs } from '../lib/url';
 
-interface Props { title?: string; description?: string; active?: string }
-const { title, description = UI['site.desc'].en, active = '' } = Astro.props;
+interface Props {
+  title?: string;
+  description?: string;
+  active?: string;
+  /** 이 URL 의 언어. 'ko' 페이지는 언어가 고정되고(저장된 선호를 무시), 검색엔진에 한국어 페이지로 알린다 */
+  lang?: 'en' | 'ko';
+  /** 같은 내용의 언어별 URL (사이트 기준 경로). 있으면 hreflang 을 내고, 언어 버튼이 그 URL 로 이동한다 */
+  alternates?: { en: string; ko: string };
+  /** 공유 이미지 경로 (사이트 기준, 예: og/CVE-2026-1.png) */
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+}
+const { title, description = UI['site.desc'].en, active = '', lang = 'en', alternates, ogImage = 'og/default.png', ogType = 'website' } = Astro.props;
+const fixedLang = lang === 'ko';
 const fullTitle = title ? `${title} · flaw2shell` : 'flaw2shell — ' + UI['site.tagline'].en;
 const nav = [
   { href: '', key: 'nav.home', id: 'home' },
@@ -19,7 +31,7 @@ const nav = [
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
-<html lang="en" data-theme="dark" data-lang="en">
+<html lang={lang} data-theme="dark" data-lang={lang} data-fixed-lang={fixedLang ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,15 +39,36 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    {alternates && (
+      <>
+        <link rel="alternate" hreflang="en" href={abs(alternates.en)} />
+        <link rel="alternate" hreflang="ko" href={abs(alternates.ko)} />
+        <link rel="alternate" hreflang="x-default" href={abs(alternates.en)} />
+      </>
+    )}
+    <link rel="alternate" type="application/rss+xml" title="flaw2shell" href={url('rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title="flaw2shell (한국어)" href={url('ko/rss.xml')} />
+    <meta property="og:site_name" content="flaw2shell" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
+    <meta property="og:image" content={abs(ogImage)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={abs(ogImage)} />
+    <slot name="head" />
     <meta name="color-scheme" content="dark light" />
     <!-- 페인트 전에 테마/언어 적용 (깜빡임 방지). 다크가 기본. -->
     <script is:inline>
       (function () {
-        var d = document.documentElement, t = 'dark', l = 'en';
-        try { t = localStorage.getItem('f2s-theme') || 'dark'; l = localStorage.getItem('f2s-lang') || 'en'; } catch (e) {}
+        var d = document.documentElement, t = 'dark', l = d.dataset.lang || 'en';
+        var fixed = d.hasAttribute('data-fixed-lang');
+        try { t = localStorage.getItem('f2s-theme') || 'dark'; if (!fixed) l = localStorage.getItem('f2s-lang') || l; } catch (e) {}
         d.dataset.theme = t; d.dataset.lang = l; d.lang = l;
       })();
     </script>
@@ -53,7 +86,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           ))}
         </nav>
         <div class="header-tools">
-          <button type="button" class="tool-btn" id="lang-toggle" aria-label="Language / 언어">
+          <button type="button" class="tool-btn" id="lang-toggle" aria-label="Language / 언어"
+            data-href-en={alternates ? url(alternates.en) : undefined} data-href-ko={alternates ? url(alternates.ko) : undefined}>
             <span class="l-ko">EN</span><span class="l-en">KO</span>
           </button>
           <button type="button" class="tool-btn" id="theme-toggle" aria-label="테마 전환 / Toggle theme">
@@ -91,7 +125,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         });
         document.getElementById('lang-toggle').addEventListener('click', function () {
           var l = d.dataset.lang === 'ko' ? 'en' : 'ko';
-          d.dataset.lang = l; d.lang = l; save('f2s-lang', l);
+          save('f2s-lang', l);
+          // 언어별 URL 이 있으면 그 페이지로 이동 (검색엔진에는 언어마다 별도 URL)
+          var href = this.dataset['href' + (l === 'ko' ? 'Ko' : 'En')];
+          if (href && href !== location.pathname) { location.href = href; return; }
+          d.dataset.lang = l; d.lang = l;
           document.dispatchEvent(new CustomEvent('f2s:lang', { detail: l }));
         });
       })();

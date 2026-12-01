@@ -4,9 +4,8 @@
  * GEO: AI 답변 엔진은 질문에 바로 답하는 첫 문장과 표를 가장 잘 인용한다.
  */
 import T from './T.astro';
-import { fmtDate, type Post } from '../lib/posts';
+import type { Post } from '../lib/posts';
 import { answerSentence, attackConditions } from '../lib/answer';
-import { url } from '../lib/url';
 
 interface Props { post: Post }
 const { post: p } = Astro.props;
@@ -36,21 +35,4 @@ const rows = [
       ))}
     </tbody>
   </table>
-  {(p.verified || p.modified) && (
-    <p class="facts-verified">
-      {p.verified && (
-        <span>
-          <span aria-hidden="true">✓</span>{' '}
-          <T ko="NVD·공식 패치와 자동 대조 완료" en="Fact-checked against NVD and the official patch" />{' '}
-          <time datetime={p.verified.toISOString()}>{fmtDate(p.verified)}</time>
-        </span>
-      )}
-      {p.modified && (
-        <span>
-          <T ko="수정" en="Updated" /> <time datetime={p.modified.toISOString()}>{fmtDate(p.modified)}</time>
-        </span>
-      )}
-      <a href={url('about/#verification')} class="l-ko">검증 방식 →</a><a href={url('about/#verification-en')} class="l-en" lang="en">How we check →</a>
-    </p>
-  )}
 </section>

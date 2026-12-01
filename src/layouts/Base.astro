@@ -1,6 +1,7 @@
 ---
+import '@fontsource/noto-sans-kr/400.css';
+import '@fontsource/noto-sans-kr/700.css';
 import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
 import T from '../components/T.astro';
 import { UI } from '../lib/i18n';
@@ -17,21 +18,23 @@ interface Props {
   /** 공유 이미지 경로 (사이트 기준, 예: og/CVE-2026-1.png) */
   ogImage?: string;
   ogType?: 'website' | 'article';
+  /** 홈: 큰 신문 머리(로고 + 소개 한 줄 + 이중선) */
+  masthead?: boolean;
 }
-const { title, description = UI['site.desc'].en, active = '', lang = 'en', alternates, ogImage = 'og/default.png', ogType = 'website' } = Astro.props;
+const { title, description = UI['site.desc'].en, active = '', lang = 'en', alternates, ogImage = 'og/default.png', ogType = 'website', masthead = false } = Astro.props;
 const fixedLang = lang === 'ko';
 const fullTitle = title ? `${title} · flaw2shell` : 'flaw2shell — ' + UI['site.tagline'].en;
 const nav = [
   { href: '', key: 'nav.home', id: 'home' },
   { href: 'classes/', key: 'nav.classes', id: 'classes' },
-  { href: 'quiz/', key: 'nav.quiz', id: 'quiz' },
   { href: 'ai-security/', key: 'nav.ai', id: 'ai' },
+  { href: 'quiz/', key: 'nav.quiz', id: 'quiz' },
   { href: 'about/', key: 'nav.about', id: 'about' },
 ] as const;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
-<html lang={lang} data-theme="dark" data-lang={lang} data-fixed-lang={fixedLang ? '' : undefined}>
+<html lang={lang} data-theme="light" data-lang={lang} data-fixed-lang={fixedLang ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -62,39 +65,43 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={abs(ogImage)} />
     <slot name="head" />
-    <meta name="color-scheme" content="dark light" />
-    <!-- 페인트 전에 테마/언어 적용 (깜빡임 방지). 다크가 기본. -->
+    <meta name="color-scheme" content="light dark" />
+    <!-- 페인트 전에 테마/언어 적용 (깜빡임 방지). 밝은 테마가 기본. -->
     <script is:inline>
       (function () {
-        var d = document.documentElement, t = 'dark', l = d.dataset.lang || 'en';
+        var d = document.documentElement, t = 'light', l = d.dataset.lang || 'en';
         var fixed = d.hasAttribute('data-fixed-lang');
-        try { t = localStorage.getItem('f2s-theme') || 'dark'; if (!fixed) l = localStorage.getItem('f2s-lang') || l; } catch (e) {}
+        try { t = localStorage.getItem('f2s-theme') || 'light'; if (!fixed) l = localStorage.getItem('f2s-lang') || l; } catch (e) {}
         d.dataset.theme = t; d.dataset.lang = l; d.lang = l;
       })();
     </script>
   </head>
   <body>
     <a class="skip" href="#main"><T k="nav.skip" /></a>
-    <header class="site-header">
-      <div class="wrap header-inner">
-        <a class="logo" href={url()} aria-label="flaw2shell home">
-          <span class="logo-prompt" aria-hidden="true">$</span><span class="logo-text">flaw<b>2</b>shell</span><span class="logo-cursor" aria-hidden="true"></span>
-        </a>
-        <nav class="nav" aria-label="Main">
-          {nav.map((n) => (
-            <a href={url(n.href)} aria-current={active === n.id ? 'page' : undefined}><T k={n.key} /></a>
-          ))}
-        </nav>
-        <div class="header-tools">
-          <button type="button" class="tool-btn" id="lang-toggle" aria-label="Language / 언어"
-            data-href-en={alternates ? url(alternates.en) : undefined} data-href-ko={alternates ? url(alternates.ko) : undefined}>
-            <span class="l-ko">EN</span><span class="l-en">KO</span>
-          </button>
-          <button type="button" class="tool-btn" id="theme-toggle" aria-label="테마 전환 / Toggle theme">
-            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          </button>
+    <header class={`site-header ${masthead ? 'is-masthead' : ''}`}>
+      <div class="wrap">
+        <div class="header-inner">
+          <div class="brand">
+            <a class="logo" href={url()}>flaw2shell</a>
+            {masthead && <p class="tagline"><T k="site.masthead" /></p>}
+          </div>
+          <nav class="nav" aria-label="Main">
+            {nav.map((n) => (
+              <a href={url(n.href)} aria-current={active === n.id ? 'page' : undefined}><T k={n.key} /></a>
+            ))}
+            <a href={url('rss.xml')} class="l-en" lang="en">RSS</a><a href={url('ko/rss.xml')} class="l-ko">RSS</a>
+            <span class="header-tools">
+              <button type="button" class="tool-btn" id="lang-toggle" aria-label="Language / 언어"
+                data-href-en={alternates ? url(alternates.en) : undefined} data-href-ko={alternates ? url(alternates.ko) : undefined}>
+                <span class="l-ko" lang="en">English</span><span class="l-en">한국어</span>
+              </button>
+              <button type="button" class="tool-btn" id="theme-toggle">
+                <span class="theme-light-label"><T ko="어둡게 보기" en="Dark mode" /></span><span class="theme-dark-label"><T ko="밝게 보기" en="Light mode" /></span>
+              </button>
+            </span>
+          </nav>
         </div>
+        <div class="header-rule"></div>
       </div>
     </header>
 
@@ -103,14 +110,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </main>
 
     <footer class="site-footer">
-      <div class="wrap footer-inner">
-        <div>
-          <p class="footer-brand"><span class="logo-prompt">$</span> flaw2shell</p>
-          <p class="muted"><T k="site.desc" /></p>
-        </div>
-        <div class="footer-policy">
-          <p><strong><T ko="책임있는 공개" en="Responsible disclosure" /></strong> — <T k="footer.disclosure" /></p>
-          <p class="muted"><T k="footer.news" /> <a href={url('about/')}><T ko="원칙 자세히 보기 →" en="Read our principles →" /></a></p>
+      <div class="wrap">
+        <div class="footer-inner">
+          <p>flaw2shell · <T k="footer.short" /></p>
+          <p><a href={url('about/#principles')}><T ko="원칙" en="Principles" /></a> · <a href={url('about/#verification')}><T ko="검증 방식" en="How we check" /></a> · <a href="https://github.com/1j1ne/flaw2shell/issues" rel="noopener noreferrer external"><T ko="오류 제보" en="Report an error" /></a></p>
         </div>
       </div>
     </footer>

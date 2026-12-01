@@ -92,6 +92,12 @@ const posts = defineCollection({
       verified: z.coerce.date().optional(),
       /** 공개 후 내용을 고친 날짜 */
       modified: z.coerce.date().optional(),
+      /** 정정 기록 — 글 왼쪽에 날짜와 함께 표시 */
+      corrections: z
+        .array(z.object({ date: z.coerce.date(), ko: z.string().min(1), en: z.string().optional() }))
+        .default([]),
+      /** 운영자 메모 "왜 이 CVE인가" — 있을 때만 표시 */
+      editor_note: z.object({ ko: z.string().min(1), en: z.string().optional() }).optional(),
     })
     .passthrough()
     .superRefine((d, ctx) => {

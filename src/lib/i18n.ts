@@ -11,8 +11,16 @@ export const UI = {
     ko: '공개된 CVE를 골라 결함의 원리와 익스플로잇 흐름을 개념 중심으로 해설하는 보안 학습 사이트',
     en: 'Curated, concept-first explanations of public CVEs: what the flaw is and how exploitation works',
   },
-  'nav.home': { ko: '최신', en: 'Latest' },
-  'nav.classes': { ko: '취약점 클래스', en: 'Classes' },
+  'site.masthead': {
+    ko: '공개 CVE 해설 아카이브 — 결함이 코드 실행까지 이어지는 길과, 패치가 그 길을 끊는 자리',
+    en: 'An archive of public CVE explainers — how a flaw reaches code execution, and where the patch cuts it off',
+  },
+  'footer.short': {
+    ko: '방어와 교육 목적. 재현은 인터넷과 분리된 로컬 환경에서만 하세요.',
+    en: 'For defense and education. Reproduce only in an offline local lab.',
+  },
+  'nav.home': { ko: '아카이브', en: 'Archive' },
+  'nav.classes': { ko: '취약점 유형', en: 'Classes' },
   'nav.quiz': { ko: '퀴즈', en: 'Quiz' },
   'nav.ai': { ko: 'AI 보안', en: 'AI Security' },
   'nav.about': { ko: '소개', en: 'About' },
@@ -60,7 +68,7 @@ export const UI = {
     ko: '뉴스·블로그 원문은 요약과 링크로만 소개합니다.',
     en: 'News and blog sources are summarized and linked, never republished.',
   },
-  'classes.title': { ko: '취약점 클래스', en: 'Vulnerability classes' },
+  'classes.title': { ko: '취약점 유형', en: 'Vulnerability classes' },
   'classes.lead': {
     ko: '연대순이 아니라 결함의 "모양"으로 묶어 봅니다. 같은 클래스의 글을 연달아 읽으면 근본 원인과 패치의 패턴이 보입니다.',
     en: 'Browse by the shape of the flaw rather than by date. Reading one class in a row reveals recurring root causes and fixes.',

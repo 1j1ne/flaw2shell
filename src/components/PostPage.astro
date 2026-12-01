@@ -7,9 +7,7 @@ import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import T from './T.astro';
 import SeverityBadge from './SeverityBadge.astro';
-import DifficultyBadge from './DifficultyBadge.astro';
-import CweTag from './CweTag.astro';
-import PostCard from './PostCard.astro';
+import PostRow from './PostRow.astro';
 import Disclaimer from './Disclaimer.astro';
 import Challenge from './Challenge.astro';
 import FactsBox from './FactsBox.astro';
@@ -17,6 +15,8 @@ import { answerSentence } from '../lib/answer';
 import { fmtDate, type Post } from '../lib/posts';
 import { SECTIONS } from '../lib/sections.mjs';
 import { url, abs, postPath } from '../lib/url';
+import { cweName as nameOf } from '../data/cwe';
+import { AUTHOR } from '../data/site';
 
 interface Props { post: Post; all: Post[]; lang: 'en' | 'ko' }
 const { post: p, all, lang } = Astro.props;
@@ -48,6 +48,9 @@ const modified = p.modified ?? p.verified;
 const alternates = { en: postPath(p.id, 'en'), ko: postPath(p.id, 'ko') };
 const ogImage = `og/${p.id}.png`;
 const cweNum = p.cwe.replace(/\D/g, '');
+const cweName = nameOf(p.cwe, p.cweLabel);
+const hasAuthor = !!(AUTHOR.ko || AUTHOR.en);
+const updated = p.modified && p.modified > p.date ? p.modified : undefined;
 
 // GEO/SEO: 검색엔진과 AI 가 "어떤 CVE 에 대한 기술 해설인지" 기계적으로 읽을 수 있게 구조화 데이터를 넣는다
 const org = { '@type': 'Organization', name: 'flaw2shell', url: abs('') };
@@ -93,61 +96,76 @@ const jsonLd = JSON.stringify({
   <article class={`post ${hasEn ? 'has-en' : 'no-en'}`}>
     <nav class="crumbs" aria-label="breadcrumb">
       <a href={url()}><T k="nav.home" /></a><span aria-hidden="true">/</span>
-      <a href={url(`class/${p.cwe}/`)}>{p.cwe}</a><span aria-hidden="true">/</span>
-      <span aria-current="page">{p.id}</span>
+      <a href={url(`class/${p.cwe}/`)}>{p.cwe} <T ko={cweName.ko} en={cweName.en} /></a>
     </nav>
 
     <header class="post-head">
-      <h1 class="post-id">{p.id}</h1>
-      <p class="post-title"><T ko={p.title} en={p.titleEn ?? p.title} /></p>
-      <div class="post-meta">
-        <SeverityBadge severity={p.severity} cvss={p.cvss} size="md" />
-        <CweTag cwe={p.cwe} label={p.cweLabel} />
-        <DifficultyBadge difficulty={p.difficulty} inferred={p.difficultyInferred} />
-        {p.isAi && <a class="chip chip-ai" href={url('ai-security/')}>AI</a>}
-        <time datetime={p.date.toISOString()}>{fmtDate(p.date)}</time>
-        {p.generatedBy && (
-          <span class="chip chip-gen" title={`generated_by: ${p.generatedBy}`}>
-            <span aria-hidden="true">⚙</span> <T k="post.generated" />
-          </span>
+      <p class="post-line">
+        <span>{p.id}</span>
+        <span><SeverityBadge severity={p.severity} cvss={p.cvss} /></span>
+        <span><T ko="난이도" en="Difficulty" /> <T k={`diff.${p.difficulty}`} /></span>
+        {p.isAi && <span><a href={url('ai-security/')}>AI</a></span>}
+      </p>
+      <h1 class="post-title"><T ko={p.title} en={p.titleEn ?? p.title} /></h1>
+      <p class="byline">
+        {hasAuthor ? (
+          <span><T ko="글·검토" en="By" /> <span class="who"><T ko={AUTHOR.ko} en={AUTHOR.en || AUTHOR.ko} /></span></span>
+        ) : (
+          p.generatedBy && <span><T k="post.generated" /></span>
         )}
-      </div>
+        <span><time datetime={p.date.toISOString()}>{fmtDate(p.date)}</time> <T ko="공개" en="published" /></span>
+        {updated && <span><time datetime={updated.toISOString()}>{fmtDate(updated)}</time> <T ko="수정" en="updated" /></span>}
+        {p.verified && <span><T ko="NVD 기록·패치 커밋과 대조함" en="Checked against NVD and the patch commit" /></span>}
+      </p>
       {official.length > 0 && (
         <p class="post-official">
           <span><T k="post.officialRefs" />:</span>
           {official.map((o) => <a class="ext" href={o.href} target="_blank" rel="noopener noreferrer external">{o.label}</a>)}
-          <a href="#references" class="to-refs l-ko">References ↓</a><a href={hasEn ? '#en-references' : '#references'} class="to-refs l-en">References ↓</a>
         </p>
       )}
     </header>
 
-    <FactsBox post={p} />
-    {p.sample && <div class="notice notice-sample" role="note"><strong>SAMPLE</strong> <T k="post.sample" /></div>}
-    <Disclaimer />
-
     <div class="post-grid">
-      <aside class="toc" aria-label="목차 / Contents">
-        <details open>
-          <summary><T k="post.toc" /></summary>
-          <ol class="toc-list toc-ko">
-            {SECTIONS.map((s) => (
-              <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
-                <a href={`#${s.key}`} data-target={s.key}><span class="toc-n">{s.n}</span>{s.ko}</a>
-              </li>
+      <aside class="post-side">
+        <nav class="toc" aria-label="목차 / Contents">
+          <details open>
+            <summary><T k="post.toc" /></summary>
+            <ol class="toc-list toc-ko">
+              {SECTIONS.map((s) => (
+                <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
+                  <a href={`#${s.key}`} data-target={s.key}><span class="toc-n">{s.n}</span>{s.ko}</a>
+                </li>
+              ))}
+            </ol>
+            <ol class="toc-list toc-en" lang="en">
+              {SECTIONS.map((s) => (
+                <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
+                  <a href={`#${hasEn ? 'en-' : ''}${s.key}`} data-target={`${hasEn ? 'en-' : ''}${s.key}`}><span class="toc-n">{s.n}</span>{s.en}</a>
+                </li>
+              ))}
+            </ol>
+          </details>
+          <a class="toc-quiz" href={url(`quiz/?post=${p.id}`)}>✎ <T k="post.quizCta" /></a>
+        </nav>
+        {p.corrections.length > 0 && (
+          <section class="side-block" aria-labelledby="corr-h">
+            <h2 id="corr-h" class="side-title"><T ko="정정 기록" en="Corrections" /></h2>
+            {p.corrections.map((c) => (
+              <p><time class="side-date" datetime={c.date.toISOString()}>{fmtDate(c.date).slice(5)}</time> <T ko={c.ko} en={c.en ?? c.ko} /></p>
             ))}
-          </ol>
-          <ol class="toc-list toc-en" lang="en">
-            {SECTIONS.map((s) => (
-              <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
-                <a href={`#${hasEn ? 'en-' : ''}${s.key}`} data-target={`${hasEn ? 'en-' : ''}${s.key}`}><span class="toc-n">{s.n}</span>{s.en}</a>
-              </li>
-            ))}
-          </ol>
-        </details>
-        <a class="toc-quiz" href={url(`quiz/?post=${p.id}`)}>✎ <T k="post.quizCta" /></a>
+          </section>
+        )}
+        {p.editorNote && (
+          <section class="side-block" aria-labelledby="note-h">
+            <h2 id="note-h" class="side-title"><T ko="왜 이 CVE인가" en="Why this CVE" /></h2>
+            <p><T ko={p.editorNote.ko} en={p.editorNote.en ?? p.editorNote.ko} /></p>
+          </section>
+        )}
       </aside>
 
       <div class="post-main">
+        <FactsBox post={p} />
+        {p.sample && <div class="notice notice-sample" role="note"><strong>SAMPLE</strong> <T k="post.sample" /></div>}
         {!hasEn && <p class="notice notice-lang only-en" role="note" lang="en"><T k="post.noTranslation" /></p>}
         {p.missingSections.length > 0 && (
           <p class="notice notice-warn" role="note">
@@ -157,15 +175,16 @@ const jsonLd = JSON.stringify({
         <div class="prose body-ko" lang="ko"><Content /></div>
         {ContentEn && <div class="prose body-en" lang="en"><ContentEn /></div>}
         {p.challenge && <Challenge data={p.challenge} labHref={labHref} />}
+
+        {related.length > 0 && (
+          <section class="related">
+            <h2><T k="post.related" /> · {p.cwe}</h2>
+            <ol class="rows">{related.map((r) => <PostRow post={r} lang={lang} fullDate />)}</ol>
+          </section>
+        )}
+        <Disclaimer />
       </div>
     </div>
-
-    {related.length > 0 && (
-      <section class="related">
-        <h2><T k="post.related" /> · {p.cwe}</h2>
-        <div class="cards">{related.map((r) => <PostCard post={r} lang={lang} />)}</div>
-      </section>
-    )}
   </article>
 
   <script is:inline>

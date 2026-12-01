@@ -50,6 +50,8 @@ export interface Post {
   cvssVector?: string;
   verified?: Date;
   modified?: Date;
+  corrections: { date: Date; ko: string; en?: string }[];
+  editorNote?: { ko: string; en?: string };
   /** 본문에서 찾지 못한 고정 섹션 key 목록 */
   missingSections: string[];
   /** 검색용 평문 */
@@ -153,6 +155,8 @@ export async function getPublishedPosts(): Promise<Post[]> {
       cvssVector: d.cvss_vector,
       verified: d.verified,
       modified: d.modified,
+      corrections: d.corrections ?? [],
+      editorNote: d.editor_note,
       missingSections: missing,
       text: toPlain(`${d.title ?? ''} ${body} ${enBody}`),
     };

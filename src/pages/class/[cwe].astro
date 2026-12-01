@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import T from '../../components/T.astro';
-import PostCard from '../../components/PostCard.astro';
+import PostRow from '../../components/PostRow.astro';
 import DifficultyBadge from '../../components/DifficultyBadge.astro';
 import { getPublishedPosts, type Post } from '../../lib/posts';
 import { CWE_CATALOG, FAMILIES, getCwe, type CweInfo } from '../../data/cwe';
@@ -51,7 +51,7 @@ const num = cwe.replace(/\D/g, '');
   <section>
     <h2 class="section-title">{posts.length} <T k="classes.posts" /></h2>
     {posts.length ? (
-      <div class="cards">{posts.map((p) => <PostCard post={p} />)}</div>
+      <ol class="rows">{posts.map((p) => <PostRow post={p} fullDate />)}</ol>
     ) : (
       <p class="empty"><T k="classes.noPosts" /></p>
     )}

@@ -1,67 +1,130 @@
 ---
 import Base from '../layouts/Base.astro';
 import T from '../components/T.astro';
-import PostCard from '../components/PostCard.astro';
-import { getPublishedPosts, SEVERITY_ORDER } from '../lib/posts';
+import PostRow from '../components/PostRow.astro';
+import { getPublishedPosts, type Post } from '../lib/posts';
+import { cweName } from '../data/cwe';
+import { AUTHOR, NOTES } from '../data/site';
 import { url } from '../lib/url';
 
 const posts = await getPublishedPosts();
-const classes = new Set(posts.map((p) => p.cwe)).size;
 const diffs = ['intro', 'intermediate', 'advanced'] as const;
----
-<Base active="home">
-  <section class="hero">
-    <p class="hero-kicker"><span class="logo-prompt">$</span> diff --stat patch.c</p>
-    <h1><T k="site.tagline" /></h1>
-    <p class="lead"><T k="site.desc" /></p>
-    <dl class="stats">
-      <div><dt><T ko="게시된 해설" en="Write-ups" /></dt><dd>{posts.length}</dd></div>
-      <div><dt><T ko="취약점 클래스" en="Classes" /></dt><dd>{classes}</dd></div>
-      <div><dt><T ko="무기화 PoC" en="Weaponized PoCs" /></dt><dd>0</dd></div>
-    </dl>
-  </section>
 
-  <section class="feed" aria-labelledby="feed-h">
-    <div class="feed-head">
-      <h2 id="feed-h"><T k="home.latest" /></h2>
-      <span class="result-count" id="result-count" aria-live="polite"><b id="rc-n">{posts.length}</b> <T k="search.count" /></span>
+// 월별 묶음 (posts 는 날짜 내림차순)
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const months: { key: string; ko: string; en: string; posts: Post[] }[] = [];
+for (const p of posts) {
+  const y = p.date.getUTCFullYear(), m = p.date.getUTCMonth();
+  const key = `${y}-${m}`;
+  let g = months[months.length - 1];
+  if (!g || g.key !== key) months.push((g = { key, ko: `${y}년 ${m + 1}월`, en: `${EN_MONTHS[m]} ${y}`, posts: [] }));
+  g.posts.push(p);
+}
+
+// 오른쪽: 취약점 유형별 글 수
+const typeCount = new Map<string, { label: { ko: string; en: string }; n: number }>();
+for (const p of posts) {
+  const cur = typeCount.get(p.cwe) ?? { label: cweName(p.cwe, p.cweLabel), n: 0 };
+  cur.n++;
+  typeCount.set(p.cwe, cur);
+}
+const types = [...typeCount.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0])).slice(0, 8);
+
+const note = NOTES[0];
+const noteDate = note ? note.date.slice(5).replace('-', '.') : '';
+---
+<Base active="home" masthead>
+  {note && (
+    <section class="op-note" aria-label="운영자 노트 / Editor's note">
+      <p class="op-note-date"><time datetime={note.date}>{noteDate}</time> · <T ko="운영자 노트" en="Editor's note" /></p>
+      <p class="op-note-body">
+        <T ko={note.ko} en={note.en} />
+        {(AUTHOR.ko || AUTHOR.en) && <span class="op-note-sign"> — <T ko={AUTHOR.ko} en={AUTHOR.en || AUTHOR.ko} /></span>}
+      </p>
+    </section>
+  )}
+
+  <div class="home-grid">
+    <div>
+      <section class="intro" aria-labelledby="intro-h">
+        <h2 id="intro-h" class="side-title"><T ko="이 사이트는" en="About this site" /></h2>
+        <p>
+          <T
+            ko="공개된 CVE를 하나씩 골라, 결함이 어떻게 코드 실행까지 이어지는지와 패치가 어디서 그 흐름을 끊는지 설명합니다. 공개 전 모든 글은 NVD 기록과 실제 패치 커밋에 대조합니다. 공격에 바로 쓸 수 있는 코드는 싣지 않습니다."
+            en="We pick public CVEs one at a time and explain how each flaw reaches code execution and where the patch cuts that path. Every post is checked against the NVD record and the real patch commit before it goes up. No ready-to-use exploit code."
+          />
+          {' '}<a href={url('about/#verification')}><T ko="검증 방식" en="How we check" /></a>
+        </p>
+      </section>
+
+      <section aria-labelledby="archive-h">
+        <h2 id="archive-h" class="sr-only"><T k="home.latest" /></h2>
+        <form class="filters" id="filters" role="search" onsubmit="return false">
+          <label class="search">
+            <span class="sr-only"><T k="search.label" /></span>
+            <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
+              placeholder="CVE 번호, 제품, 취약점 유형으로 찾기  ( / )" data-ph-en="Search by CVE ID, product or weakness  ( / )" data-ph-ko="CVE 번호, 제품, 취약점 유형으로 찾기  ( / )" />
+          </label>
+          <fieldset class="chips">
+            <legend><T k="filter.difficulty" /></legend>
+            <label><input type="radio" name="d" value="" checked /><span><T k="filter.all" /></span></label>
+            {diffs.map((d) => <label><input type="radio" name="d" value={d} /><span><T k={`diff.${d}`} /></span></label>)}
+          </fieldset>
+        </form>
+        <p class="result-count" aria-live="polite">
+          <span id="rc-filtered" hidden><T ko={`전체 ${posts.length}건 중`} en={`of ${posts.length}`} /> </span><b id="rc-n">{posts.length}</b><T ko="건" en=" posts" />
+        </p>
+
+        {posts.length === 0 ? (
+          <p class="empty"><T k="home.empty" /></p>
+        ) : (
+          <div id="archive">
+            {months.map((m) => (
+              <section class="month">
+                <div class="month-head">
+                  <h3><T ko={m.ko} en={m.en} /></h3>
+                  <p><span class="m-n">{m.posts.length}</span><T ko="건" en=" posts" /></p>
+                </div>
+                <ol class="rows">{m.posts.map((p) => <PostRow post={p} />)}</ol>
+              </section>
+            ))}
+          </div>
+        )}
+        <p class="empty" id="no-results" hidden><T ko="일치하는 글이 없습니다. 검색어를 줄이거나 난이도를 “전체”로 바꿔 보세요." en="No matching posts. Try a shorter search or set difficulty to “All”." /></p>
+        <p class="score-note"><T ko="점수는 CVSS 기준 NVD 값입니다. 9.0 이상은 빨강, 7.0–8.9는 갈색으로 표시합니다." en="Scores are CVSS values from NVD. 9.0 and above in red, 7.0–8.9 in brown." /></p>
+      </section>
     </div>
 
-    <form class="filters" id="filters" role="search" onsubmit="return false">
-      <label class="search">
-        <span class="sr-only"><T k="search.label" /></span>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
-          placeholder="CVE ID, CWE, 키워드 검색…  ( / )" data-ph-en="Search CVE ID, CWE, keyword…  ( / )" data-ph-ko="CVE ID, CWE, 키워드 검색…  ( / )" />
-      </label>
-      <fieldset class="chips">
-        <legend><T k="filter.difficulty" /></legend>
-        <label><input type="radio" name="d" value="" checked /><span><T k="filter.all" /></span></label>
-        {diffs.map((d) => <label><input type="radio" name="d" value={d} /><span><T k={`diff.${d}`} /></span></label>)}
-      </fieldset>
-      <fieldset class="chips">
-        <legend><T k="filter.severity" /></legend>
-        <label><input type="radio" name="s" value="" checked /><span><T k="filter.all" /></span></label>
-        {SEVERITY_ORDER.map((s) => <label><input type="radio" name="s" value={s} /><span class={`chip-sev-${s.toLowerCase()}`}>{s}</span></label>)}
-      </fieldset>
-    </form>
-
-    {posts.length === 0 ? (
-      <p class="empty"><T k="home.empty" /></p>
-    ) : (
-      <div class="cards" id="cards">{posts.map((p) => <PostCard post={p} />)}</div>
-    )}
-    <p class="empty" id="no-results" hidden><T k="search.none" /></p>
-  </section>
+    <aside class="home-side">
+      <section aria-labelledby="types-h">
+        <h2 id="types-h" class="side-title"><T ko="취약점 유형별" en="By weakness" /></h2>
+        <ul class="type-list">
+          {types.map(([cwe, t]) => (
+            <li><a href={url(`class/${cwe}/`)}>{cwe} <T ko={t.label.ko} en={t.label.en} /></a><span>{t.n}</span></li>
+          ))}
+        </ul>
+        <p style="margin-top: 10px"><a href={url('classes/')}><T ko="전체 유형 보기" en="All weakness classes" /> →</a></p>
+      </section>
+      <section aria-labelledby="quiz-h">
+        <h2 id="quiz-h" class="side-title"><T ko="복습" en="Review" /></h2>
+        <p><T ko="읽은 글로 퀴즈와 플래시카드를 풀 수 있습니다. 틀린 문제는 다시 나옵니다." en="Quiz yourself and use flashcards on posts you have read. Missed questions come back." /> <a href={url('quiz/')}><T ko="퀴즈 풀기" en="Start the quiz" /></a></p>
+      </section>
+      <section aria-labelledby="sub-h">
+        <h2 id="sub-h" class="side-title"><T ko="구독" en="Subscribe" /></h2>
+        <p><T ko="새 글은 매주 월요일에 검토해 올립니다." en="New posts are reviewed and published every Monday." /> <a href={url('ko/rss.xml')}>RSS (한국어)</a> · <a href={url('rss.xml')} lang="en">RSS (English)</a></p>
+      </section>
+    </aside>
+  </div>
 
   <script define:vars={{ indexUrl: url('search.json') }} is:inline>
     (function () {
       var form = document.getElementById('filters');
       var q = document.getElementById('q');
-      var grid = document.getElementById('cards');
-            var none = document.getElementById('no-results');
-      if (!grid) return;
-      var cards = Array.prototype.slice.call(grid.children);
+      var archive = document.getElementById('archive');
+      var none = document.getElementById('no-results');
+      if (!archive) return;
+      var rows = Array.prototype.slice.call(archive.querySelectorAll('.row'));
+      var months = Array.prototype.slice.call(archive.querySelectorAll('.month'));
       var index = null, loading = null;
 
       function load() {
@@ -73,57 +136,39 @@ const diffs = ['intro', 'intermediate', 'advanced'] as const;
         return loading;
       }
       function norm(s) { return String(s || '').toLowerCase().normalize('NFKC'); }
-      function score(p, toks) {
-        var total = 0;
-        for (var i = 0; i < toks.length; i++) {
-          var t = toks[i], s = 0;
-          if (norm(p.id) === t) s += 100; else if (norm(p.id).indexOf(t) >= 0) s += 50;
-          if (norm(p.cwe).indexOf(t) >= 0 || norm(p.cweLabel).indexOf(t) >= 0) s += 40;
-          if (norm(p.title + ' ' + p.titleEn).indexOf(t) >= 0) s += 20;
-          if (norm(p.tags.join(' ')).indexOf(t) >= 0) s += 15;
-          if (norm(p.text).indexOf(t) >= 0) s += 5;
-          if (!s) return 0; // 모든 토큰이 어딘가에 있어야 함(AND)
-          total += s;
-        }
-        return total;
+      // 모든 검색어가 어딘가에 있어야 일치(AND). 인덱스 로딩 전에는 줄 텍스트로 임시 매칭
+      function match(row, toks) {
+        var p = index && index[row.dataset.id];
+        var hay = norm(row.textContent + (p ? ' ' + p.titleEn + ' ' + p.tags.join(' ') + ' ' + p.text : ''));
+        return toks.every(function (t) { return hay.indexOf(t) >= 0; });
       }
       function apply() {
-        var fd = new FormData(form);
-        var d = fd.get('d') || '', s = fd.get('s') || '';
+        var d = new FormData(form).get('d') || '';
         var toks = norm(q.value).split(/\s+/).filter(Boolean);
-        var shown = [];
-        cards.forEach(function (c, i) {
-          var ok = (!d || c.dataset.difficulty === d) && (!s || c.dataset.severity === s);
-          var sc = 1;
-          if (ok && toks.length) {
-            var p = index && index[c.dataset.id];
-            // 인덱스 로딩 전에는 카드 텍스트로 임시 매칭
-            sc = p ? score(p, toks) : (toks.every(function (t) { return norm(c.textContent).indexOf(t) >= 0; }) ? 1 : 0);
-            ok = sc > 0;
-          }
-          c.hidden = !ok;
-          if (ok) shown.push({ c: c, sc: sc, i: i });
+        var shown = 0;
+        rows.forEach(function (r) {
+          var ok = (!d || r.dataset.difficulty === d) && (!toks.length || match(r, toks));
+          r.hidden = !ok;
+          if (ok) shown++;
         });
-        if (toks.length) shown.sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
-        else shown.sort(function (a, b) { return a.i - b.i; });
-        shown.forEach(function (x) { grid.appendChild(x.c); });
-        cards.forEach(function (c) { if (c.hidden) grid.appendChild(c); });
-        document.getElementById('rc-n').textContent = shown.length;
-        none.hidden = shown.length > 0;
+        months.forEach(function (m) {
+          var n = m.querySelectorAll('.row:not([hidden])').length;
+          m.hidden = n === 0;
+          m.querySelector('.m-n').textContent = n;
+        });
+        document.getElementById('rc-n').textContent = shown;
+        document.getElementById('rc-filtered').hidden = !(d || toks.length);
+        none.hidden = shown > 0;
         var params = new URLSearchParams();
         if (q.value) params.set('q', q.value);
         if (d) params.set('d', d);
-        if (s) params.set('s', s);
         var qs = params.toString();
         history.replaceState(null, '', qs ? '?' + qs : location.pathname);
       }
-      // URL 상태 복원
       var init = new URLSearchParams(location.search);
       if (init.get('q')) q.value = init.get('q');
-      ['d', 's'].forEach(function (k) {
-        var v = init.get(k); if (!v) return;
-        var el = form.querySelector('input[name="' + k + '"][value="' + v + '"]'); if (el) el.checked = true;
-      });
+      var d0 = init.get('d');
+      if (d0) { var el = form.querySelector('input[name="d"][value="' + d0 + '"]'); if (el) el.checked = true; }
       form.addEventListener('input', function () { if (q.value) load().then(apply); apply(); });
       q.addEventListener('focus', load);
       if (init.toString()) load().then(apply);

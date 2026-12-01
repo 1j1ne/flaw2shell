@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import T from '../components/T.astro';
-import PostCard from '../components/PostCard.astro';
+import PostRow from '../components/PostRow.astro';
 import { getPublishedPosts } from '../lib/posts';
 import { url } from '../lib/url';
 
@@ -53,7 +53,7 @@ const primers = [
 ---
 <Base title="AI 보안 트랙 · AI Security" active="ai">
   <header class="page-head">
-    <p class="kicker">TRACK</p>
+    <p class="kicker"><T ko="트랙" en="Track" /></p>
     <h1><T k="ai.title" /></h1>
     <p class="lead"><T k="ai.lead" /></p>
     <p class="muted">
@@ -65,7 +65,7 @@ const primers = [
 
   <section aria-labelledby="ai-posts">
     <h2 class="section-title" id="ai-posts"><T k="ai.posts" /> · {posts.length}</h2>
-    {posts.length ? <div class="cards">{posts.map((p) => <PostCard post={p} />)}</div> : <p class="empty"><T k="ai.empty" /></p>}
+    {posts.length ? <ol class="rows">{posts.map((p) => <PostRow post={p} fullDate />)}</ol> : <p class="empty"><T k="ai.empty" /></p>}
   </section>
 
   <section aria-labelledby="ai-primers">

@@ -157,3 +157,16 @@ const byId = new Map(CWE_CATALOG.map((x) => [x.id, x]));
 export const getCwe = (id: string) => byId.get(id);
 export const AI_CWES = new Set(CWE_CATALOG.filter((x) => x.family === 'ai').map((x) => x.id));
 export const cweNumber = (id: string) => Number(id.replace(/\D/g, '')) || 0;
+
+/** 카탈로그(설명·패턴이 있는 클래스 페이지)에 아직 없는 CWE 의 짧은 표시 이름 — 목록·빵부스러기용 */
+const SHORT_NAMES: Record<string, { ko: string; en: string }> = {
+  'CWE-1336': { ko: '템플릿 인젝션', en: 'Template Injection' },
+  'CWE-134': { ko: '외부 제어 포맷 문자열', en: 'Format String' },
+  'CWE-639': { ko: '사용자 제어 키로 권한 우회', en: 'Authorization Bypass via User-Controlled Key' },
+  'CWE-98': { ko: 'PHP 파일 인클루전', en: 'PHP File Inclusion' },
+  'CWE-284': { ko: '접근 제어 실패', en: 'Improper Access Control' },
+  'CWE-88': { ko: '인자 인젝션', en: 'Argument Injection' },
+  'CWE-185': { ko: '잘못된 정규식', en: 'Incorrect Regular Expression' },
+};
+/** 화면에 쓸 짧은 CWE 이름 (카탈로그 → 짧은 이름 → 원래 라벨 순) */
+export const cweName = (id: string, fallback: string) => getCwe(id)?.name ?? SHORT_NAMES[id] ?? { ko: fallback, en: fallback };

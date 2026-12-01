@@ -21,7 +21,7 @@ export const GET: APIRoute = async () => {
     entries.push(`<url><loc>${esc(abs(path))}</loc>${mod}${alt}</url>`);
   };
 
-  for (const p of ['', 'archive/', 'classes/', 'ai-security/', 'quiz/']) page(p, p === '' || p === 'archive/' ? latest : undefined);
+  for (const p of ['', 'classes/', 'ai-security/', 'quiz/', 'about/']) page(p, p === '' ? latest : undefined);
 
   for (const post of posts) {
     const alts = [

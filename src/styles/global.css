@@ -474,7 +474,3 @@ figure.flow figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted)
 /* 도넛 조각은 링크가 아니므로 클릭 시 브라우저 포커스 테두리를 그리지 않는다 (범례 링크의 포커스 표시는 유지) */
 .donut svg, .donut-slice { outline: none; -webkit-tap-highlight-color: transparent; }
 .donut svg:focus, .donut svg:focus-visible, .donut-slice:focus, .donut-slice:focus-visible { outline: none; }
-
-/* ---------- 첫 화면(소개) ---------- */
-.recent { max-width: 1180px; margin-top: 8px; }
-.recent-more { margin: 14px 0 0; font-size: 15px; }

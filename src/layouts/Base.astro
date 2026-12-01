@@ -25,11 +25,11 @@ const { title, description = UI['site.desc'].en, active = '', lang = 'en', alter
 const fixedLang = lang === 'ko';
 const fullTitle = title ? `${title} · flaw2shell` : 'flaw2shell — ' + UI['site.tagline'].en;
 const nav = [
-  { href: '', key: 'nav.about', id: 'about' },
-  { href: 'archive/', key: 'nav.home', id: 'archive' },
+  { href: '', key: 'nav.home', id: 'home' },
   { href: 'classes/', key: 'nav.classes', id: 'classes' },
   { href: 'ai-security/', key: 'nav.ai', id: 'ai' },
   { href: 'quiz/', key: 'nav.quiz', id: 'quiz' },
+  { href: 'about/', key: 'nav.about', id: 'about' },
 ] as const;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -113,7 +113,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <div class="wrap">
         <div class="footer-inner">
           <p>flaw2shell · <T k="footer.short" /></p>
-          <p><a href={url('#principles')}><T ko="원칙" en="Principles" /></a> · <a href={url('#verification')}><T ko="검증 방식" en="How we check" /></a> · <a href="https://github.com/1j1ne/flaw2shell/issues" rel="noopener noreferrer external"><T ko="오류 제보" en="Report an error" /></a></p>
+          <p><a href={url('about/#principles')}><T ko="원칙" en="Principles" /></a> · <a href={url('about/#verification')}><T ko="검증 방식" en="How we check" /></a> · <a href="https://github.com/1j1ne/flaw2shell/issues" rel="noopener noreferrer external"><T ko="오류 제보" en="Report an error" /></a></p>
         </div>
       </div>
     </footer>

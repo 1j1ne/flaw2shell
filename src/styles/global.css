@@ -183,7 +183,6 @@ html:not([data-lang="en"]) .l-en { display: none !important; }
 .op-note { display: flex; gap: 8px 20px; align-items: baseline; flex-wrap: wrap; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .op-note-date { margin: 0; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .op-note-body { margin: 0; flex: 1 1 520px; font-size: 15.5px; line-height: 1.7; }
-.op-note-sign { color: var(--muted); }
 .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 56px; padding-bottom: 32px; }
 .intro { padding-top: 28px; }
 .intro p { margin: 0; font-size: 15px; line-height: 1.75; }
@@ -246,7 +245,6 @@ html:not([data-lang="en"]) .l-en { display: none !important; }
 .post-title { margin: 8px 0 0; font-size: clamp(26px, 3.6vw, 34px); line-height: 1.4; letter-spacing: -0.02em; }
 .byline { margin: 14px 0 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
 .byline > span + span::before { content: "·"; margin: 0 8px; }
-.byline .who { color: var(--fg); }
 .post-official { margin: 6px 0 0; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 
 .post-grid { display: grid; grid-template-columns: 232px minmax(0, var(--measure)); column-gap: 48px; margin-top: 28px; align-items: start; }

@@ -110,9 +110,8 @@ generated_by: pipeline     # 있으면 "파이프라인 생성 · 사람 검토 
 | `verified: YYYY-MM-DD` | "NVD·공식 패치와 자동 대조 완료" 표시 생략 (코드 사실 확인 통과 시 파이프라인이 채움) |
 | `modified: YYYY-MM-DD` | 공개 후 내용을 고쳤을 때 "수정" 날짜와 JSON-LD `dateModified` |
 | `corrections: [{date, ko, en?}]` | 글 왼쪽 "정정 기록" 생략 |
-| `editor_note: {ko, en?}` | 글 왼쪽 "왜 이 CVE인가" 생략 |
 
-운영자 이름(글 서명)과 홈 상단 "운영자 노트"는 `src/data/site.ts` 의 `AUTHOR`, `NOTES` 에서 관리합니다. 이름을 비워 두면 서명 없이 표시됩니다. 노트에는 공개 전 글의 CVE 번호를 쓰지 마세요(빌드 검증이 배포를 막습니다).
+홈 상단 "운영자 노트"는 `src/data/site.ts` 의 `NOTES` 에서 관리합니다. 노트에는 공개 전 글의 CVE 번호를 쓰지 마세요(빌드 검증이 배포를 막습니다).
 
 이미 공개된 글에 facts·벡터·검증 날짜를 채우려면: `node --env-file=.env pipeline/facts.mjs content/posts/<id>.md` (`--modified <id>` 로 수정 날짜도).
 

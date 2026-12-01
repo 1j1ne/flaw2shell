@@ -96,8 +96,6 @@ const posts = defineCollection({
       corrections: z
         .array(z.object({ date: z.coerce.date(), ko: z.string().min(1), en: z.string().optional() }))
         .default([]),
-      /** 운영자 메모 "왜 이 CVE인가" — 있을 때만 표시 */
-      editor_note: z.object({ ko: z.string().min(1), en: z.string().optional() }).optional(),
     })
     .passthrough()
     .superRefine((d, ctx) => {

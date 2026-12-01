@@ -4,7 +4,7 @@ import T from '../components/T.astro';
 import PostRow from '../components/PostRow.astro';
 import { getPublishedPosts, type Post } from '../lib/posts';
 import { cweName } from '../data/cwe';
-import { AUTHOR, NOTES } from '../data/site';
+import { NOTES } from '../data/site';
 import { url } from '../lib/url';
 
 const posts = await getPublishedPosts();
@@ -39,7 +39,6 @@ const noteDate = note ? note.date.slice(5).replace('-', '.') : '';
       <p class="op-note-date"><time datetime={note.date}>{noteDate}</time> · <T ko="운영자 노트" en="Editor's note" /></p>
       <p class="op-note-body">
         <T ko={note.ko} en={note.en} />
-        {(AUTHOR.ko || AUTHOR.en) && <span class="op-note-sign"> — <T ko={AUTHOR.ko} en={AUTHOR.en || AUTHOR.ko} /></span>}
       </p>
     </section>
   )}

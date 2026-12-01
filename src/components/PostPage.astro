@@ -16,7 +16,6 @@ import { fmtDate, type Post } from '../lib/posts';
 import { SECTIONS } from '../lib/sections.mjs';
 import { url, abs, postPath } from '../lib/url';
 import { cweName as nameOf } from '../data/cwe';
-import { AUTHOR } from '../data/site';
 
 interface Props { post: Post; all: Post[]; lang: 'en' | 'ko' }
 const { post: p, all, lang } = Astro.props;
@@ -49,7 +48,6 @@ const alternates = { en: postPath(p.id, 'en'), ko: postPath(p.id, 'ko') };
 const ogImage = `og/${p.id}.png`;
 const cweNum = p.cwe.replace(/\D/g, '');
 const cweName = nameOf(p.cwe, p.cweLabel);
-const hasAuthor = !!(AUTHOR.ko || AUTHOR.en);
 const updated = p.modified && p.modified > p.date ? p.modified : undefined;
 
 // GEO/SEO: 검색엔진과 AI 가 "어떤 CVE 에 대한 기술 해설인지" 기계적으로 읽을 수 있게 구조화 데이터를 넣는다
@@ -108,11 +106,6 @@ const jsonLd = JSON.stringify({
       </p>
       <h1 class="post-title"><T ko={p.title} en={p.titleEn ?? p.title} /></h1>
       <p class="byline">
-        {hasAuthor ? (
-          <span><T ko="글·검토" en="By" /> <span class="who"><T ko={AUTHOR.ko} en={AUTHOR.en || AUTHOR.ko} /></span></span>
-        ) : (
-          p.generatedBy && <span><T k="post.generated" /></span>
-        )}
         <span><time datetime={p.date.toISOString()}>{fmtDate(p.date)}</time> <T ko="공개" en="published" /></span>
         {updated && <span><time datetime={updated.toISOString()}>{fmtDate(updated)}</time> <T ko="수정" en="updated" /></span>}
         {p.verified && <span><T ko="NVD 기록·패치 커밋과 대조함" en="Checked against NVD and the patch commit" /></span>}
@@ -153,12 +146,6 @@ const jsonLd = JSON.stringify({
             {p.corrections.map((c) => (
               <p><time class="side-date" datetime={c.date.toISOString()}>{fmtDate(c.date).slice(5)}</time> <T ko={c.ko} en={c.en ?? c.ko} /></p>
             ))}
-          </section>
-        )}
-        {p.editorNote && (
-          <section class="side-block" aria-labelledby="note-h">
-            <h2 id="note-h" class="side-title"><T ko="왜 이 CVE인가" en="Why this CVE" /></h2>
-            <p><T ko={p.editorNote.ko} en={p.editorNote.en ?? p.editorNote.ko} /></p>
           </section>
         )}
       </aside>

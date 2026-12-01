@@ -66,35 +66,9 @@ const noteDate = note ? note.date.slice(5).replace('-', '.') : '';
     <div>
       <section class="intro" aria-labelledby="intro-h">
         <h2 id="intro-h" class="side-title"><T ko="이 사이트는" en="About this site" /></h2>
-        <p class="intro-lead">
-          <T
-            ko="flaw2shell은 공개된 CVE를 하나씩 골라, 결함(flaw)이 어떻게 코드 실행(shell)까지 이어지는지와 패치 한 줄이 그 흐름을 어디서 끊는지 원리 중심으로 풀어 쓰는 보안 학습 아카이브입니다. 익스플로잇을 모아 두는 저장소가 아닙니다."
-            en="flaw2shell is a security-learning archive. Each post takes one public CVE and explains, concept first, how the flaw leads to code execution and exactly where the patched line breaks that chain. It is not an exploit collection."
-          />
-        </p>
-        <dl class="intro-points">
-          <div>
-            <dt><T ko="누구를 위해" en="Who it's for" /></dt>
-            <dd><T ko="모의해킹·보안 자격증(정보보안기사 등) 준비생, CTF 플레이어, 보안을 공부하는 개발자." en="Pentest and security-cert candidates, CTF players, and developers learning security." /></dd>
-          </div>
-          <div>
-            <dt><T ko="글의 구조" en="How posts are built" /></dt>
-            <dd><T ko="모든 글이 같은 8개 섹션(TL;DR → 분류 → 근본 원인 → 익스플로잇 흐름 → 트리거 조건 → 패치 분석 → 탐지·완화 → 출처)으로 쓰여, 같은 유형끼리 비교하며 읽기 쉽습니다." en="Every post uses the same eight sections (TL;DR, classification, root cause, exploit flow, trigger, patch analysis, detection, references), so posts of one type compare easily." /></dd>
-          </div>
-          <div>
-            <dt><T ko="검증" en="Fact-checking" /></dt>
-            <dd><T ko="공개 전 NVD 기록, 공식 어드바이저리, 실제 패치 커밋과 대조합니다. 점수나 내용이 바뀌면 고치고 정정 기록을 남깁니다." en="Checked against the NVD record, the official advisory and the real patch commit before publishing. When a score or detail changes, we correct it and log the correction." /></dd>
-          </div>
-          <div>
-            <dt><T ko="원칙" en="Principles" /></dt>
-            <dd><T ko="이미 공개·패치된 취약점만 다루고, 공격에 바로 쓸 수 있는 코드는 싣지 않습니다. 재현은 인터넷과 분리된 로컬 환경에서만 하세요." en="Only public, patched vulnerabilities; no ready-to-use exploit code. Reproduce only in an offline local lab." /></dd>
-          </div>
-        </dl>
-        <p class="intro-more">
-          <a href={url('about/')}><T ko="소개 전체 보기" en="Read the full about page" /></a> ·
-          <a href={url('about/#verification')}><T ko="검증 방식" en="How we check" /></a> ·
-          <span class="muted"><T ko="새 글은 매주 월요일 검토" en="New posts every Monday" /></span>
-        </p>
+        <p class="intro-line"><T ko="flaw2shell은 공개된 CVE를 하나씩 골라, 결함이 코드 실행까지 이어지는 흐름과 패치가 그 흐름을 끊는 자리를 설명하는 보안 학습 아카이브입니다." en="flaw2shell is a security-learning archive: each post takes one public CVE and explains how the flaw reaches code execution and where the patch cuts it off." /></p>
+        <p class="intro-line"><T ko="모든 글은 공개 전 NVD 기록, 공식 어드바이저리, 실제 패치 커밋과 대조합니다." en="Every post is checked against the NVD record, the official advisory and the real patch commit before it goes up." /> <a href={url('about/#verification')}><T ko="검증 방식" en="How we check" /></a></p>
+        <p class="intro-line"><T ko="공격에 바로 쓸 수 있는 코드는 싣지 않으며, 새 글은 매주 월요일에 검토해 올립니다." en="No ready-to-use exploit code. New posts are reviewed and published every Monday." /> <a href={url('about/')}><T ko="소개 전체 보기" en="More about the site" /></a></p>
       </section>
 
       <section aria-labelledby="archive-h">

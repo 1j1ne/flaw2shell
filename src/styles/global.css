@@ -475,12 +475,5 @@ figure.flow figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted)
 .donut svg, .donut-slice { outline: none; -webkit-tap-highlight-color: transparent; }
 .donut svg:focus, .donut svg:focus-visible, .donut-slice:focus, .donut-slice:focus-visible { outline: none; }
 
-/* ---------- 홈 "이 사이트는" 소개 ---------- */
-.intro-lead { margin: 0; font-size: 15.5px; line-height: 1.8; }
-.intro-points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 28px; row-gap: 14px; margin: 16px 0 0; }
-.intro-points div { padding-top: 10px; border-top: 1px solid var(--line); }
-.intro-points dt { font-size: 14px; font-weight: 700; margin: 0 0 4px; }
-.intro-points dd { margin: 0; font-size: 14px; line-height: 1.7; color: var(--fg-2); }
-.intro-more { margin: 14px 0 0 !important; font-size: 14px !important; }
-@media (max-width: 1100px) { .intro-points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .intro-points { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- 홈 "이 사이트는" 세 줄 소개 ---------- */
+.intro .intro-line { margin: 0; font-size: 15px; line-height: 1.85; }

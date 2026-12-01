@@ -420,3 +420,29 @@ figure.flow figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted)
 /* 글 본문 열: 핵심 정보·본문·관련 글이 같은 폭으로 정렬 (한 줄 약 55~60자) */
 .post-main { max-width: 960px; min-width: 0; }
 .post-main .prose { max-width: none; }
+
+/* ---------- 홈 대시보드 (현황) ---------- */
+.dash { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 24px 0 0; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--line); }
+.dash-cell { padding: 14px 18px 16px; border-left: 1px solid var(--line); min-width: 0; }
+.dash-cell:first-of-type { border-left: 0; padding-left: 0; }
+.dash-k { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.dash-big { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dash-sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.bars li { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 2em; align-items: center; column-gap: 8px; font-size: 13px; }
+.bar-k { color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 8px; background: var(--bg-3); border-radius: 0 4px 4px 0; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--fg-2); border-radius: 0 4px 4px 0; }
+.bar-critical i { background: var(--crit-fg); } .bar-high i { background: var(--high-fg); }
+.bar-medium i { background: var(--med-fg); } .bar-low i { background: var(--low-fg); }
+.bar-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg); }
+@media (max-width: 1100px) {
+  .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-cell { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+  .dash-cell:nth-child(-n+3) { border-top: 0; }
+  .dash-cell:nth-child(even) { padding-right: 18px; }
+}
+@media (max-width: 560px) {
+  .dash { grid-template-columns: minmax(0, 1fr); }
+  .dash-cell:nth-child(3) { border-top: 1px solid var(--line); }
+}

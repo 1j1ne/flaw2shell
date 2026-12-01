@@ -167,7 +167,7 @@ generated_by: pipeline     # 있으면 "파이프라인 생성 · 사람 검토 
 ```
 매주 월요일 09:13 KST (GitHub Actions: cve-pipeline.yml)
  1) 수집   NVD API 에서 최근 170시간 공개 CVE
- 2) 선별   CVSS ≥ 8.0, 이미 있는 글 제외, 패치 링크 있는 것 우선, 최대 3건
+ 2) 선별   심각도 구간 섞기: 9.0+ / 7.0–8.9 / 4.0–6.9(입문 CWE 우선) 에서 1건씩, 이미 있는 글 제외, 패치 커밋 있는 것 우선 (구간이 비면 남은 후보로 채움)
  3) 초안   Claude API (claude-sonnet-5-5 + 웹 검색/페치로 공식 출처 확인) → 영어 8섹션 초안 → 한국어 번역
  4) 저장   content/posts/<id>.md (+ en/<id>.md), status: needs_review  ← 사이트에 공개되지 않음
            형식 검사: 무기화 패턴 줄 삭제, 섹션·flow·diff 유무 확인 → 경고로 기록
@@ -222,7 +222,7 @@ node --env-file=.env pipeline/factcheck.mjs --ai content/posts/<id>.md   # AI �
 
    받는 주소를 Secret 으로 두는 이유: 공개 저장소 코드에 메일 주소가 남으면 스팸 수집 대상이 됩니다.
 2. **Settings → Actions → General** → "Allow GitHub Actions to create and approve pull requests" 체크.
-3. (선택) **Variables** 에 `F2S_MIN_CVSS`, `F2S_MAX_DRAFTS`, `F2S_LOOKBACK_HOURS`, `F2S_AI_FACTCHECK`.
+3. (선택) **Variables** 에 `F2S_MIN_CVSS`(기본 4.0), `F2S_MAX_DRAFTS`, `F2S_LOOKBACK_HOURS`, `F2S_AI_FACTCHECK`, `F2S_SELECT_MODE`(`top` 이면 예전처럼 점수 높은 순).
 4. **Actions → cve-pipeline → Run workflow** 로 바로 한 번 실행해 볼 수 있습니다.
 
 ### 로컬 실행

@@ -97,10 +97,10 @@ async function main() {
 
   console.log(`[pipeline] NVD 수집: 최근 ${config.lookbackHours}시간`);
   const raw = await fetchRecentCves({ lookbackHours: config.lookbackHours, apiKey: config.nvdApiKey });
-  const picked = select(raw, { minCvss: config.minCvss, maxDrafts: config.maxDrafts, existingIds: existingIds() });
+  const picked = select(raw, { minCvss: config.minCvss, maxDrafts: config.maxDrafts, existingIds: existingIds(), mode: config.selectMode });
   result.candidates = raw.length;
-  console.log(`[pipeline] 수집 ${raw.length}건 → 선별 ${picked.length}건 (CVSS ≥ ${config.minCvss}, 최대 ${config.maxDrafts})`);
-  picked.forEach((c) => console.log(`  - ${c.id} CVSS ${c.cvss} ${c.cwes.join(',')}${c.hasPatchRef ? ' [patch]' : ''}`));
+  console.log(`[pipeline] 수집 ${raw.length}건 → 선별 ${picked.length}건 (${config.selectMode === 'mix' ? '심각도 구간 섞기' : '점수 높은 순'}, CVSS ≥ ${config.minCvss}, 최대 ${config.maxDrafts})`);
+  picked.forEach((c) => console.log(`  - [${c.tier}] ${c.id} CVSS ${c.cvss} ${c.cwes.join(',')}${c.hasPatchRef ? ' [patch]' : ''}`));
 
   if (config.dryRun) {
     console.log('[pipeline] F2S_DRY_RUN=1 — 초안 작성 생략');

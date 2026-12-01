@@ -6,8 +6,10 @@ const num = (v, d) => (v === undefined || v === '' ? d : Number(v));
 export const config = {
   /** 최근 몇 시간 안에 공개된 CVE를 볼지 (매주 실행 기준 168 + 여유) */
   lookbackHours: num(process.env.F2S_LOOKBACK_HOURS, 170),
-  /** 이 점수 이상만 후보 */
-  minCvss: num(process.env.F2S_MIN_CVSS, 8.0),
+  /** 이 점수 이상만 후보 (구간 섞기의 바닥값) */
+  minCvss: num(process.env.F2S_MIN_CVSS, 4.0),
+  /** 'mix' = 9.0+ / 7.0–8.9 / 4.0–6.9(입문 CWE 우선) 구간을 섞어 고름, 'top' = 점수 높은 순 */
+  selectMode: process.env.F2S_SELECT_MODE === 'top' ? 'top' : 'mix',
   /** 한 번 실행에 만들 초안 최대 수 (API 비용 상한) */
   maxDrafts: num(process.env.F2S_MAX_DRAFTS, 3),
   /** 초안 작성 모델 */

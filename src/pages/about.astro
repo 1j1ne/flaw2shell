@@ -28,6 +28,16 @@ import { url } from '../lib/url';
       <h2>글의 구조</h2>
       <p>모든 글은 같은 8개 섹션을 같은 순서로 가집니다: TL;DR → Flaw 분류 → 근본 원인 → 익스플로잇 흐름(개념) → 트리거 조건 → 패치 분석 → 탐지·완화 → References. 익스플로잇 흐름은 단계 다이어그램으로, 패치는 실제 diff의 추가/삭제 줄로 보여 줍니다.</p>
 
+      <h2 id="verification">사실 확인 방식</h2>
+      <p>공개 전 모든 글은 자동으로 공식 출처와 대조합니다. 글 위의 <strong>“NVD·공식 패치와 자동 대조 완료”</strong> 표시는 아래 검사를 통과했다는 뜻입니다.</p>
+      <ul>
+        <li><strong>점수·분류:</strong> CVSS 점수, 심각도, CWE가 NVD 레코드와 같은지 확인합니다.</li>
+        <li><strong>패치 코드:</strong> 글에 인용한 diff의 줄이 실제 패치 커밋에 있는지 줄 단위로 대조합니다. 지어낸 코드가 있으면 공개할 수 없습니다.</li>
+        <li><strong>출처 링크:</strong> 모든 참조 링크가 실제로 열리는지 확인합니다.</li>
+        <li><strong>교차 검증:</strong> 초안을 쓰지 않은 별도 모델이 영향 버전, 함수명, 근본 원인 같은 핵심 주장을 공식 문서로 다시 확인하고, 확인되지 않은 부분은 사람이 원문과 대조합니다.</li>
+      </ul>
+      <p>공개 후 점수나 내용이 바뀌면 고치고 <strong>수정 날짜</strong>를 표시합니다.</p>
+
       <h2>오류 제보</h2>
       <p>기술적 오류나 저작권 문제를 발견하면 저장소 이슈로 알려 주세요. 정정 내역은 커밋 기록으로 남습니다.</p>
     </section>
@@ -46,6 +56,16 @@ import { url } from '../lib/url';
         <li><strong>Copyright.</strong> News and blog sources are summarized and linked, never republished at length.</li>
         <li><strong>Human review gate.</strong> A CVE pipeline drafts posts, but only posts a human has reviewed and marked <code>status: published</code> are built. Drafts and review-pending files are excluded, and a post-build script re-verifies this.</li>
       </ol>
+
+      <h2 id="verification-en">How we fact-check</h2>
+      <p>Before publication every post is checked against official sources automatically. The <strong>“Fact-checked against NVD and the official patch”</strong> mark means it passed these checks:</p>
+      <ul>
+        <li><strong>Scores and classification:</strong> CVSS score, severity and CWE match the NVD record.</li>
+        <li><strong>Patch code:</strong> every quoted diff line is matched against the real patch commit. A post with invented code cannot be published.</li>
+        <li><strong>Source links:</strong> every reference link is confirmed to open.</li>
+        <li><strong>Cross-check:</strong> a separate model that did not write the draft re-checks key claims (affected versions, function names, root cause) against official documents, and a human verifies anything it could not confirm.</li>
+      </ul>
+      <p>If a score or detail changes after publication, we correct it and show an <strong>updated</strong> date.</p>
 
       <h2>Post structure</h2>
       <p>Every post has the same eight sections in the same order: TL;DR → Flaw classification → Root cause → Exploit flow (conceptual) → Trigger conditions → Patch analysis → Detection &amp; mitigation → References.</p>

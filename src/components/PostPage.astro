@@ -12,6 +12,8 @@ import CweTag from './CweTag.astro';
 import PostCard from './PostCard.astro';
 import Disclaimer from './Disclaimer.astro';
 import Challenge from './Challenge.astro';
+import FactsBox from './FactsBox.astro';
+import { answerSentence } from '../lib/answer';
 import { fmtDate, type Post } from '../lib/posts';
 import { SECTIONS } from '../lib/sections.mjs';
 import { url, abs, postPath } from '../lib/url';
@@ -39,6 +41,10 @@ const official = isCve
 // 언어별 제목·요약 — 한국어 URL 은 한국어, 영어 URL 은 영어(번역이 있을 때)
 const title = lang === 'ko' ? p.title : p.titleEn ?? p.title;
 const summary = lang === 'ko' ? p.summary : p.summaryEn ?? p.summary;
+// 검색 결과·AI 답변에 쓰일 설명: 핵심 사실이 있으면 "한 문장 답"을, 없으면 TL;DR 요약을 쓴다
+const answer = answerSentence(p)[lang];
+const description = p.facts ? answer : summary;
+const modified = p.modified ?? p.verified;
 const alternates = { en: postPath(p.id, 'en'), ko: postPath(p.id, 'ko') };
 const ogImage = `og/${p.id}.png`;
 const cweNum = p.cwe.replace(/\D/g, '');
@@ -51,12 +57,14 @@ const jsonLd = JSON.stringify({
     {
       '@type': 'TechArticle',
       headline: `${p.id} — ${title}`.slice(0, 110),
-      description: summary,
+      description: answer,
+      abstract: summary,
       inLanguage: lang,
       url: abs(postPath(p.id, lang)),
       mainEntityOfPage: abs(postPath(p.id, lang)),
       image: abs(ogImage),
       datePublished: p.date.toISOString(),
+      ...(modified && modified > p.date ? { dateModified: modified.toISOString() } : {}),
       author: org,
       publisher: org,
       isAccessibleForFree: true,
@@ -64,6 +72,7 @@ const jsonLd = JSON.stringify({
       keywords: [p.id, p.cwe, p.cweLabel, `CVSS ${p.cvss}`, p.severity, ...p.tags].join(', '),
       about: [
         { '@type': 'Thing', name: p.id, identifier: p.id, sameAs: official.map((o) => o.href) },
+        ...(p.facts ? [{ '@type': 'SoftwareApplication', name: p.facts.product, softwareVersion: p.facts.affected }] : []),
         ...(cweNum ? [{ '@type': 'DefinedTerm', name: p.cweLabel, termCode: p.cwe, url: `https://cwe.mitre.org/data/definitions/${cweNum}.html` }] : []),
       ],
       citation: official.map((o) => o.href),
@@ -79,7 +88,7 @@ const jsonLd = JSON.stringify({
   ],
 }).replace(/</g, '\\u003c');
 ---
-<Base title={`${p.id} — ${title}`} description={summary} lang={lang} alternates={alternates} ogImage={ogImage} ogType="article">
+<Base title={`${p.id} — ${title}`} description={description} lang={lang} alternates={alternates} ogImage={ogImage} ogType="article">
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd} />
   <article class={`post ${hasEn ? 'has-en' : 'no-en'}`}>
     <nav class="crumbs" aria-label="breadcrumb">
@@ -112,6 +121,7 @@ const jsonLd = JSON.stringify({
       )}
     </header>
 
+    <FactsBox post={p} />
     {p.sample && <div class="notice notice-sample" role="note"><strong>SAMPLE</strong> <T k="post.sample" /></div>}
     <Disclaimer />
 

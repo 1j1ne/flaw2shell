@@ -7,7 +7,8 @@
  * needs_review / draft 문서는 필드가 덜 채워져 있어도 빌드를 깨지 않되 어디에도 렌더되지 않는다.
  * (게이트는 src/lib/posts.ts 와 scripts/verify-build.mjs 에서 이중으로 강제)
  *
- * 파이프라인 스키마 밖의 선택 필드(title, date, summary, tags, track, quiz, sample)는 모두 optional —
+ * 파이프라인 스키마 밖의 선택 필드(title, date, summary, tags, track, quiz, sample,
+ * facts, cvss_vector, verified, modified)는 모두 optional —
  * 없으면 본문/파일 메타데이터에서 추정한다.
  */
 import { defineCollection, z } from 'astro:content';
@@ -76,6 +77,21 @@ const posts = defineCollection({
       sample: z.boolean().default(false),
       quiz: z.array(quizItem).default([]),
       challenge: challenge.optional(),
+      // --- GEO: 질문에 바로 답할 수 있는 핵심 사실 (영향/수정 버전은 공식 어드바이저리 기준) ---
+      facts: z
+        .object({
+          product: z.string().min(1),
+          affected: z.string().min(1),
+          fixed: z.string().min(1),
+          /** 영향 버전 표기에 말이 섞여 번역이 필요할 때만 */
+          affected_ko: z.string().optional(),
+        })
+        .optional(),
+      cvss_vector: z.string().optional(),
+      /** 자동 사실 확인(NVD·링크·커밋 diff)을 통과한 날짜 */
+      verified: z.coerce.date().optional(),
+      /** 공개 후 내용을 고친 날짜 */
+      modified: z.coerce.date().optional(),
     })
     .passthrough()
     .superRefine((d, ctx) => {

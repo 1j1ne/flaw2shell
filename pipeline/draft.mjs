@@ -44,6 +44,9 @@ REVIEW_NOTES:
 
 Body rules:
 - Use exactly these 8 H2 headings in this order. Do not use any other H2 (H3 is free).
+- The first sentence of section 1 must directly answer "What is <CVE id>?" in one sentence:
+  "<CVE id> is a <weakness> in <product> <affected versions> that lets <who> <impact>." Use only confirmed facts.
+  Then continue the TL;DR as usual.
 - Section 2 is a table (Item | Value) covering the primary CWE, attack vector, impact, and prerequisites.
 - Section 4 must include exactly one flow fence in this form (3-6 steps, "label(note)" allowed, last step = final impact):
   \`\`\`flow

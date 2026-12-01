@@ -45,6 +45,11 @@ export interface Post {
   sample: boolean;
   /** 🚩 선택 CTF 챌린지 (frontmatter.challenge) */
   challenge?: ChallengeData;
+  /** GEO 핵심 사실 (없으면 표시 생략) */
+  facts?: { product: string; affected: string; fixed: string; affected_ko?: string };
+  cvssVector?: string;
+  verified?: Date;
+  modified?: Date;
   /** 본문에서 찾지 못한 고정 섹션 key 목록 */
   missingSections: string[];
   /** 검색용 평문 */
@@ -144,6 +149,10 @@ export async function getPublishedPosts(): Promise<Post[]> {
         d.track === 'ai' || AI_CWES.has(d.cwe) || tags.some((t) => /^(ai|llm|ml|genai)$/i.test(t)),
       sample: !!d.sample,
       challenge: (d as { challenge?: ChallengeData }).challenge,
+      facts: d.facts,
+      cvssVector: d.cvss_vector,
+      verified: d.verified,
+      modified: d.modified,
       missingSections: missing,
       text: toPlain(`${d.title ?? ''} ${body} ${enBody}`),
     };
@@ -154,5 +163,6 @@ export async function getPublishedPosts(): Promise<Post[]> {
   return posts;
 }
 
+/** 날짜만 있는 프런트매터 값(YYYY-MM-DD)은 UTC 자정으로 파싱되므로 UTC 기준으로 표시한다 (빌드 머신 시간대와 무관) */
 export const fmtDate = (d: Date) =>
-  d.getTime() === 0 ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  d.getTime() === 0 ? '' : `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;

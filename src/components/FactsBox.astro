@@ -1,0 +1,56 @@
+---
+/**
+ * 글 맨 위 "핵심 정보" — 한 문장 답 + 사실 표 + 검증 표시.
+ * GEO: AI 답변 엔진은 질문에 바로 답하는 첫 문장과 표를 가장 잘 인용한다.
+ */
+import T from './T.astro';
+import { fmtDate, type Post } from '../lib/posts';
+import { answerSentence, attackConditions } from '../lib/answer';
+import { url } from '../lib/url';
+
+interface Props { post: Post }
+const { post: p } = Astro.props;
+const answer = answerSentence(p);
+const attack = attackConditions(p.cvssVector);
+const rows = [
+  p.facts && { k: { ko: '제품', en: 'Product' }, v: { ko: p.facts.product, en: p.facts.product } },
+  p.facts && { k: { ko: '영향 버전', en: 'Affected' }, v: { ko: p.facts.affected_ko ?? p.facts.affected, en: p.facts.affected } },
+  p.facts && { k: { ko: '수정 버전', en: 'Fixed in' }, v: { ko: p.facts.fixed, en: p.facts.fixed } },
+  { k: { ko: '심각도', en: 'Severity' }, v: { ko: `CVSS ${p.cvss} ${p.severity}`, en: `CVSS ${p.cvss} ${p.severity}` } },
+  { k: { ko: '취약점 유형', en: 'Weakness' }, v: { ko: `${p.cwe} ${p.cweLabel}`, en: `${p.cwe} ${p.cweLabel}` } },
+  attack.length > 0 && {
+    k: { ko: '공격 조건', en: 'Attack conditions' },
+    v: { ko: attack.map((a) => a.ko).join(' · '), en: attack.map((a) => a.en).join(' · ') },
+  },
+].filter(Boolean) as { k: { ko: string; en: string }; v: { ko: string; en: string } }[];
+---
+<section class="facts" aria-label="Key facts / 핵심 정보">
+  <p class="facts-answer"><T ko={answer.ko} en={answer.en} /></p>
+  <table class="facts-table">
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th scope="row"><T ko={r.k.ko} en={r.k.en} /></th>
+          <td><T ko={r.v.ko} en={r.v.en} /></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  {(p.verified || p.modified) && (
+    <p class="facts-verified">
+      {p.verified && (
+        <span>
+          <span aria-hidden="true">✓</span>{' '}
+          <T ko="NVD·공식 패치와 자동 대조 완료" en="Fact-checked against NVD and the official patch" />{' '}
+          <time datetime={p.verified.toISOString()}>{fmtDate(p.verified)}</time>
+        </span>
+      )}
+      {p.modified && (
+        <span>
+          <T ko="수정" en="Updated" /> <time datetime={p.modified.toISOString()}>{fmtDate(p.modified)}</time>
+        </span>
+      )}
+      <a href={url('about/#verification')} class="l-ko">검증 방식 →</a><a href={url('about/#verification-en')} class="l-en" lang="en">How we check →</a>
+    </p>
+  )}
+</section>

@@ -32,6 +32,7 @@ export const GET: APIRoute = async () => {
     '',
     '## Optional',
     '',
+    `- [Full text of all posts](${abs('llms-full.txt')}): every published explainer in one file`,
     `- [RSS feed](${abs('rss.xml')})`,
     `- [Sitemap](${abs('sitemap.xml')})`,
     '',

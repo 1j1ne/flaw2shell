@@ -67,7 +67,7 @@ pipeline/                ← 자동 초안 파이프라인 (NVD → Claude → n
 | `/ko/cve/[id]` | 같은 글의 한국어 URL (`lang="ko"` 고정). 영어 URL 과 `hreflang` 으로 연결, 언어 버튼이 두 URL 사이를 이동 |
 | `/sitemap.xml` · `/robots.txt` | 검색엔진용 (published 만, 글은 en/ko 대체 URL 포함) |
 | `/rss.xml` · `/ko/rss.xml` | RSS 피드 (최근 50건) |
-| `/llms.txt` | AI 답변 엔진용 사이트 안내 + 글 목록 ([llmstxt.org](https://llmstxt.org)) |
+| `/llms.txt` · `/llms-full.txt` | AI 답변 엔진용 사이트 안내 + 글 목록 ([llmstxt.org](https://llmstxt.org)) / 공개 글 전문 |
 | `/og/[id].png` | 글별 공유 이미지 1200×630 (빌드 시 satori + resvg 로 생성, 런타임 외부 호출 없음) |
 
 글 상세 페이지에는 `TechArticle` + `BreadcrumbList` JSON-LD(CVE 번호·CWE·공식 출처)가 들어갑니다.
@@ -105,6 +105,12 @@ generated_by: pipeline     # 있으면 "파이프라인 생성 · 사람 검토 
 | `tags`, `track: ai` | AI 트랙 분류에 사용 |
 | `quiz: [{q, choices, answer, explain}]` | 메타데이터 기반 자동 문제만 생성 |
 | `sample: true` | 시연용 배너 표시 |
+| `facts: {product, affected, fixed, affected_ko?}` | 글 위 "핵심 정보" 표·한 문장 답에서 제품/버전 생략 (파이프라인이 본문에서 추출, 버전은 `0.9.0 ≤ v < 3.3.15` 같은 언어 중립 표기) |
+| `cvss_vector` | 공격 조건(원격·인증·사용자 상호작용) 행 생략 (파이프라인이 NVD 값으로 채움) |
+| `verified: YYYY-MM-DD` | "NVD·공식 패치와 자동 대조 완료" 표시 생략 (코드 사실 확인 통과 시 파이프라인이 채움) |
+| `modified: YYYY-MM-DD` | 공개 후 내용을 고쳤을 때 "수정" 날짜와 JSON-LD `dateModified` |
+
+이미 공개된 글에 facts·벡터·검증 날짜를 채우려면: `node --env-file=.env pipeline/facts.mjs content/posts/<id>.md` (`--modified <id>` 로 수정 날짜도).
 
 ### 2) 본문 — 8개 고정 H2 섹션 (이 순서)
 

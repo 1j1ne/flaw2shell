@@ -21,6 +21,7 @@ import { fetchRecentCves, select } from './nvd.mjs';
 import { writeDraft, translateToKorean } from './draft.mjs';
 import { sendReviewMail } from './notify.mjs';
 import { factCheck, ICON } from './factcheck.mjs';
+import { extractFacts, isVerified, setFrontmatter } from './facts.mjs';
 import { findWeaponized } from '../src/plugins/safety-patterns.mjs';
 import { SECTIONS, matchSection } from '../src/lib/sections.mjs';
 
@@ -124,6 +125,18 @@ async function main() {
         writeFileSync(join(root, enFile), toMarkdownEn(c, { title: d.title, body: en.body }));
         console.log(`[pipeline] ${c.id} 사실 확인 중${config.aiFactcheck ? ' (AI 교차 검증 포함)' : ''}…`);
         const factcheck = await factCheck(file, { nvd: c, ai: config.aiFactcheck, model: config.model });
+        // GEO 핵심 사실: 제품·영향/수정 버전(본문에서 추출), CVSS 벡터(NVD), 검증 날짜(코드 검사 통과 시)
+        let fm = readFileSync(join(root, file), 'utf8');
+        if (c.vector) fm = setFrontmatter(fm, 'cvss_vector', JSON.stringify(c.vector));
+        try {
+          const facts = await extractFacts(en.body, c, { model: config.model });
+          if (facts) fm = setFrontmatter(fm, 'facts', facts);
+          else warnings.push('핵심 사실(제품·영향/수정 버전)을 본문에서 찾지 못함 — 필요하면 프런트매터 facts 를 직접 채우기');
+        } catch (e) {
+          warnings.push(`핵심 사실 추출 실패: ${String(e.message).slice(0, 100)}`);
+        }
+        if (isVerified(factcheck)) fm = setFrontmatter(fm, 'verified', new Date().toISOString().slice(0, 10));
+        writeFileSync(join(root, file), fm);
         result.drafts.push({
           id: c.id, file, title: d.title, cvss: c.cvss, severity: c.severity,
           cwe: cwe ?? '', cweLabel: d.cweLabel, reviewNotes: d.reviewNotes || '- 없음', warnings, model: d.model,

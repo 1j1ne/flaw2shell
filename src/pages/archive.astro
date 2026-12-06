@@ -1,0 +1,225 @@
+---
+import Base from '../layouts/Base.astro';
+import T from '../components/T.astro';
+import PostRow from '../components/PostRow.astro';
+import TypeDonut from '../components/TypeDonut.astro';
+import { getPublishedPosts, type Post } from '../lib/posts';
+import { cweName } from '../data/cwe';
+import { url } from '../lib/url';
+
+const posts = await getPublishedPosts();
+const diffs = ['intro', 'intermediate', 'advanced'] as const;
+
+// 월별 묶음 (posts 는 날짜 내림차순)
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const months: { key: string; ko: string; en: string; posts: Post[] }[] = [];
+for (const p of posts) {
+  const y = p.date.getUTCFullYear(), m = p.date.getUTCMonth();
+  const key = `${y}-${m}`;
+  let g = months[months.length - 1];
+  if (!g || g.key !== key) months.push((g = { key, ko: `${y}년 ${m + 1}월`, en: `${EN_MONTHS[m]} ${y}`, posts: [] }));
+  g.posts.push(p);
+}
+
+// 오른쪽: 취약점 유형별 글 수
+const typeCount = new Map<string, { label: { ko: string; en: string }; n: number }>();
+for (const p of posts) {
+  const cur = typeCount.get(p.cwe) ?? { label: cweName(p.cwe, p.cweLabel), n: 0 };
+  cur.n++;
+  typeCount.set(p.cwe, cur);
+}
+const types = [...typeCount.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0])).slice(0, 8);
+
+// 대시보드 — 모두 published 글에서 빌드 시점에 계산
+const pct = (n: number, max: number) => (max ? Math.max(4, Math.round((n / max) * 100)) : 0);
+const thisMonth = months[0];
+const verifiedCount = posts.filter((p) => p.verified).length;
+const lastUpdate = posts.reduce((d, p) => {
+  for (const x of [p.date, p.modified, p.verified]) if (x && x > d) d = x;
+  return d;
+}, new Date(0));
+const lastUpdateLabel = lastUpdate.getTime() ? `${String(lastUpdate.getUTCMonth() + 1).padStart(2, '0')}.${String(lastUpdate.getUTCDate()).padStart(2, '0')}` : '';
+const monthBars = months.slice(0, 6).map((m) => ({ ko: m.ko.replace(/^\d+년 /, ''), en: m.en.split(' ')[0].slice(0, 3), n: m.posts.length }));
+const monthMax = Math.max(0, ...monthBars.map((b) => b.n));
+const diffBars = diffs.map((d) => ({ d, n: posts.filter((p) => p.difficulty === d).length }));
+const diffMax = Math.max(0, ...diffBars.map((b) => b.n));
+const sevBars = (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const)
+  .map((s) => ({ s, n: posts.filter((p) => p.severity === s).length }))
+  .filter((b) => b.n > 0);
+const sevMax = Math.max(0, ...sevBars.map((b) => b.n));
+
+---
+<Base title="Archive" active="archive">
+  <header class="page-head">
+    <h1><T k="nav.home" /></h1>
+    <p class="lead"><T ko="공개된 모든 해설을 검색하고 난이도로 거를 수 있습니다." en="Search every published explainer and filter by difficulty." /></p>
+  </header>
+  <div class="home-grid">
+    <div>
+      <section aria-labelledby="archive-h">
+        <h2 id="archive-h" class="sr-only"><T k="home.latest" /></h2>
+        <form class="filters" id="filters" role="search" onsubmit="return false">
+          <label class="search">
+            <span class="sr-only"><T k="search.label" /></span>
+            <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
+              placeholder="CVE 번호, 제품, 취약점 유형으로 찾기  ( / )" data-ph-en="Search by CVE ID, product or weakness  ( / )" data-ph-ko="CVE 번호, 제품, 취약점 유형으로 찾기  ( / )" />
+          </label>
+          <fieldset class="chips">
+            <legend><T k="filter.difficulty" /></legend>
+            <label><input type="radio" name="d" value="" checked /><span><T k="filter.all" /></span></label>
+            {diffs.map((d) => <label><input type="radio" name="d" value={d} /><span><T k={`diff.${d}`} /></span></label>)}
+          </fieldset>
+        </form>
+        <p class="result-count" aria-live="polite">
+          <span id="rc-filtered" hidden><T ko={`전체 ${posts.length}건 중`} en={`of ${posts.length}`} /> </span><b id="rc-n">{posts.length}</b><T ko="건" en=" posts" />
+        </p>
+
+        {posts.length > 0 && (
+          <section class="dash" aria-labelledby="dash-h">
+            <h2 id="dash-h" class="sr-only"><T ko="현황" en="At a glance" /></h2>
+            <div class="dash-cell">
+              <p class="dash-k"><T ko="공개된 해설" en="Published explainers" /></p>
+              <p class="dash-big">{posts.length}</p>
+              <p class="dash-sub">
+                {thisMonth && <><T ko={`${thisMonth.ko.replace(/^\d+년 /, '')} ${thisMonth.posts.length}건`} en={`${thisMonth.posts.length} in ${thisMonth.en}`} /> · </>}
+                <T ko={`자동 대조 ${verifiedCount}/${posts.length}`} en={`${verifiedCount}/${posts.length} fact-checked`} />
+              </p>
+            </div>
+            <div class="dash-cell">
+              <p class="dash-k"><T ko="마지막 업데이트" en="Last updated" /></p>
+              <p class="dash-big"><time datetime={lastUpdate.toISOString()}>{lastUpdateLabel}</time></p>
+              <p class="dash-sub"><T ko="새 글은 매주 월요일 검토" en="New posts reviewed every Monday" /></p>
+            </div>
+            <div class="dash-cell">
+              <p class="dash-k"><T ko="월별 공개" en="Published per month" /></p>
+              <ul class="bars">
+                {monthBars.map((b) => (
+                  <li><span class="bar-k"><T ko={b.ko} en={b.en} /></span><span class="bar" aria-hidden="true"><i style={`width:${pct(b.n, monthMax)}%`}></i></span><span class="bar-n">{b.n}</span></li>
+                ))}
+              </ul>
+            </div>
+            <div class="dash-cell">
+              <p class="dash-k"><T k="filter.difficulty" /></p>
+              <ul class="bars">
+                {diffBars.map((b) => (
+                  <li><span class="bar-k"><T k={`diff.${b.d}`} /></span><span class="bar" aria-hidden="true"><i style={`width:${pct(b.n, diffMax)}%`}></i></span><span class="bar-n">{b.n}</span></li>
+                ))}
+              </ul>
+            </div>
+            <div class="dash-cell">
+              <p class="dash-k"><T k="filter.severity" /></p>
+              <ul class="bars">
+                {sevBars.map((b) => (
+                  <li><span class="bar-k">{b.s}</span><span class={`bar bar-${b.s.toLowerCase()}`} aria-hidden="true"><i style={`width:${pct(b.n, sevMax)}%`}></i></span><span class="bar-n">{b.n}</span></li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        {posts.length === 0 ? (
+          <p class="empty"><T k="home.empty" /></p>
+        ) : (
+          <div id="archive">
+            {months.map((m) => (
+              <section class="month">
+                <div class="month-head">
+                  <h3><T ko={m.ko} en={m.en} /></h3>
+                  <p><span class="m-n">{m.posts.length}</span><T ko="건" en=" posts" /></p>
+                </div>
+                <ol class="rows">{m.posts.map((p) => <PostRow post={p} />)}</ol>
+              </section>
+            ))}
+          </div>
+        )}
+        <p class="empty" id="no-results" hidden><T ko="일치하는 글이 없습니다. 검색어를 줄이거나 난이도를 “전체”로 바꿔 보세요." en="No matching posts. Try a shorter search or set difficulty to “All”." /></p>
+        <p class="score-note"><T ko="점수는 CVSS 기준 NVD 값입니다. 9.0 이상은 빨강, 7.0–8.9는 갈색으로 표시합니다." en="Scores are CVSS values from NVD. 9.0 and above in red, 7.0–8.9 in brown." /></p>
+      </section>
+    </div>
+
+    <aside class="home-side">
+      <section aria-labelledby="types-h">
+        <h2 id="types-h" class="side-title"><T ko="취약점 유형별" en="By weakness" /></h2>
+        {posts.length > 0 && <TypeDonut posts={posts} />}
+        <ul class="type-list">
+          {types.map(([cwe, t]) => (
+            <li><a href={url(`class/${cwe}/`)}>{cwe} <T ko={t.label.ko} en={t.label.en} /></a><span>{t.n}</span></li>
+          ))}
+        </ul>
+        <p style="margin-top: 10px"><a href={url('classes/')}><T ko="전체 유형 보기" en="All weakness classes" /> →</a></p>
+      </section>
+      <section aria-labelledby="quiz-h">
+        <h2 id="quiz-h" class="side-title"><T ko="복습" en="Review" /></h2>
+        <p><T ko="읽은 글로 퀴즈와 플래시카드를 풀 수 있습니다. 틀린 문제는 다시 나옵니다." en="Quiz yourself and use flashcards on posts you have read. Missed questions come back." /> <a href={url('quiz/')}><T ko="퀴즈 풀기" en="Start the quiz" /></a></p>
+      </section>
+      <section aria-labelledby="sub-h">
+        <h2 id="sub-h" class="side-title"><T ko="구독" en="Subscribe" /></h2>
+        <p><T ko="새 글은 매주 월요일에 검토해 올립니다." en="New posts are reviewed and published every Monday." /> <a href={url('ko/rss.xml')}>RSS (한국어)</a> · <a href={url('rss.xml')} lang="en">RSS (English)</a></p>
+      </section>
+    </aside>
+  </div>
+
+  <script define:vars={{ indexUrl: url('search.json') }} is:inline>
+    (function () {
+      var form = document.getElementById('filters');
+      var q = document.getElementById('q');
+      var archive = document.getElementById('archive');
+      var none = document.getElementById('no-results');
+      if (!archive) return;
+      var rows = Array.prototype.slice.call(archive.querySelectorAll('.row'));
+      var months = Array.prototype.slice.call(archive.querySelectorAll('.month'));
+      var index = null, loading = null;
+
+      function load() {
+        if (index) return Promise.resolve();
+        if (loading) return loading;
+        loading = fetch(indexUrl).then(function (r) { return r.json(); }).then(function (d) {
+          index = {}; d.forEach(function (p) { index[p.id] = p; });
+        }).catch(function () { index = {}; });
+        return loading;
+      }
+      function norm(s) { return String(s || '').toLowerCase().normalize('NFKC'); }
+      // 모든 검색어가 어딘가에 있어야 일치(AND). 인덱스 로딩 전에는 줄 텍스트로 임시 매칭
+      function match(row, toks) {
+        var p = index && index[row.dataset.id];
+        var hay = norm(row.textContent + (p ? ' ' + p.titleEn + ' ' + p.tags.join(' ') + ' ' + p.text : ''));
+        return toks.every(function (t) { return hay.indexOf(t) >= 0; });
+      }
+      function apply() {
+        var d = new FormData(form).get('d') || '';
+        var toks = norm(q.value).split(/\s+/).filter(Boolean);
+        var shown = 0;
+        rows.forEach(function (r) {
+          var ok = (!d || r.dataset.difficulty === d) && (!toks.length || match(r, toks));
+          r.hidden = !ok;
+          if (ok) shown++;
+        });
+        months.forEach(function (m) {
+          var n = m.querySelectorAll('.row:not([hidden])').length;
+          m.hidden = n === 0;
+          m.querySelector('.m-n').textContent = n;
+        });
+        document.getElementById('rc-n').textContent = shown;
+        document.getElementById('rc-filtered').hidden = !(d || toks.length);
+        none.hidden = shown > 0;
+        var params = new URLSearchParams();
+        if (q.value) params.set('q', q.value);
+        if (d) params.set('d', d);
+        var qs = params.toString();
+        history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+      }
+      var init = new URLSearchParams(location.search);
+      if (init.get('q')) q.value = init.get('q');
+      var d0 = init.get('d');
+      if (d0) { var el = form.querySelector('input[name="d"][value="' + d0 + '"]'); if (el) el.checked = true; }
+      form.addEventListener('input', function () { if (q.value) load().then(apply); apply(); });
+      q.addEventListener('focus', load);
+      if (init.toString()) load().then(apply);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
+      });
+      function ph() { var l = document.documentElement.dataset.lang; q.placeholder = q.dataset['ph' + (l === 'en' ? 'En' : 'Ko')]; }
+      ph(); document.addEventListener('f2s:lang', ph);
+    })();
+  </script>
+</Base>

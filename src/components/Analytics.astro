@@ -4,7 +4,13 @@
  * 빌드 시 GOATCOUNTER_CODE(예: "flaw2shell" → https://flaw2shell.goatcounter.com)가 있을 때만 스크립트를 넣는다.
  * 로컬 개발·PR 빌드에는 값이 없으므로 집계되지 않는다.
  */
-const code = (process.env.GOATCOUNTER_CODE || '').trim().toLowerCase();
+// 코드만("flaw2shell") 넣어도, 대시보드 주소 전체("https://flaw2shell.goatcounter.com/")를 넣어도 된다
+const code = (process.env.GOATCOUNTER_CODE || '')
+  .trim()
+  .toLowerCase()
+  .replace(/^https?:\/\//, '')
+  .replace(/\.goatcounter\.com(\/.*)?$/, '')
+  .replace(/\/+$/, '');
 const valid = /^[a-z0-9][a-z0-9-]{1,48}$/.test(code);
 if (code && !valid) throw new Error(`GOATCOUNTER_CODE 형식이 잘못됨: "${code}"`);
 const endpoint = `https://${code}.goatcounter.com/count`;

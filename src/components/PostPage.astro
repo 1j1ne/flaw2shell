@@ -1,7 +1,8 @@
 ---
 /**
  * 글 상세 페이지 본체 — 영어 URL(/cve/<id>/)과 한국어 URL(/ko/cve/<id>/)이 같은 컴포넌트를 쓴다.
- * 두 언어 본문이 모두 HTML 에 있고(언어 전환은 CSS), URL 마다 기본 언어·hreflang·JSON-LD 만 다르다.
+ * URL 마다 그 언어 하나만 렌더한다(본문·목차·UI 문자열 모두). 두 URL 에 같은 이중 언어 HTML 을 내면
+ * Google 이 서로의 중복으로 보고 한쪽을 색인하지 않기 때문. 언어 버튼은 hreflang 짝 URL 로 이동한다.
  */
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -19,12 +20,18 @@ import { cweName as nameOf } from '../data/cwe';
 
 interface Props { post: Post; all: Post[]; lang: 'en' | 'ko' }
 const { post: p, all, lang } = Astro.props;
+// <T> 가 이 페이지 언어 하나만 내도록 (자식 컴포넌트·Base 레이아웃까지 적용)
+Astro.locals.pageLang = lang;
 // ★ 렌더 게이트: 혹시라도 비공개 문서가 들어오면 빌드를 실패시킨다
 if (p.entry.data.status !== 'published') throw new Error(`[gate] ${p.id} is not published`);
 
 const { Content } = await render(p.entry);
 const ContentEn = p.en ? (await render(p.en)).Content : null;
 const hasEn = !!ContentEn;
+// 영어 URL 인데 번역이 없으면 한국어 원문을 보여 준다 (아래 안내문과 함께)
+const Body = lang === 'en' && ContentEn ? ContentEn : Content;
+const bodyLang = lang === 'en' && hasEn ? 'en' : 'ko';
+const idPrefix = bodyLang === 'en' ? 'en-' : '';
 const related = all.filter((x) => x.cwe === p.cwe && x.id !== p.id).slice(0, 4);
 // 🚩 챌린지 랩 링크 — 저장소의 labs/<id>/ 로 연결
 const labHref = p.challenge ? labLink(p.id, p.challenge.lab) : undefined;
@@ -90,7 +97,7 @@ const jsonLd = JSON.stringify({
 ---
 <Base title={`${p.id} — ${title}`} description={description} lang={lang} alternates={alternates} ogImage={ogImage} ogType="article">
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd} />
-  <article class={`post ${hasEn ? 'has-en' : 'no-en'}`}>
+  <article class="post">
     <nav class="crumbs" aria-label="breadcrumb">
       <a href={url('archive/')}><T k="nav.home" /></a><span aria-hidden="true">/</span>
       <a href={url(`class/${p.cwe}/`)}>{p.cwe} <T ko={cweName.ko} en={cweName.en} /></a>
@@ -122,17 +129,10 @@ const jsonLd = JSON.stringify({
         <nav class="toc" aria-label="목차 / Contents">
           <details open>
             <summary><T k="post.toc" /></summary>
-            <ol class="toc-list toc-ko">
+            <ol class="toc-list" lang={lang}>
               {SECTIONS.map((s) => (
                 <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
-                  <a href={`#${s.key}`} data-target={s.key}><span class="toc-n">{s.n}</span>{s.ko}</a>
-                </li>
-              ))}
-            </ol>
-            <ol class="toc-list toc-en" lang="en">
-              {SECTIONS.map((s) => (
-                <li class={p.missingSections.includes(s.key) ? 'missing' : ''}>
-                  <a href={`#${hasEn ? 'en-' : ''}${s.key}`} data-target={`${hasEn ? 'en-' : ''}${s.key}`}><span class="toc-n">{s.n}</span>{s.en}</a>
+                  <a href={`#${idPrefix}${s.key}`} data-target={`${idPrefix}${s.key}`}><span class="toc-n">{s.n}</span>{s[lang]}</a>
                 </li>
               ))}
             </ol>
@@ -152,14 +152,13 @@ const jsonLd = JSON.stringify({
       <div class="post-main">
         <FactsBox post={p} />
         {p.sample && <div class="notice notice-sample" role="note"><strong>SAMPLE</strong> <T k="post.sample" /></div>}
-        {!hasEn && <p class="notice notice-lang only-en" role="note" lang="en"><T k="post.noTranslation" /></p>}
+        {lang === 'en' && !hasEn && <p class="notice notice-lang" role="note"><T k="post.noTranslation" /></p>}
         {p.missingSections.length > 0 && (
           <p class="notice notice-warn" role="note">
             <T k="post.missing" />: {p.missingSections.join(', ')}
           </p>
         )}
-        <div class="prose body-ko" lang="ko"><Content /></div>
-        {ContentEn && <div class="prose body-en" lang="en"><ContentEn /></div>}
+        <div class="prose" lang={bodyLang}><Body /></div>
         {p.challenge && <Challenge data={p.challenge} labHref={labHref} />}
 
         {related.length > 0 && (

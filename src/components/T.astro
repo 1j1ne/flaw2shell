@@ -1,8 +1,18 @@
 ---
-/** 이중 언어 텍스트: <T k="nav.home" /> 또는 <T ko="…" en="…" /> */
+/**
+ * 이중 언어 텍스트: <T k="nav.home" /> 또는 <T ko="…" en="…" />
+ *
+ * 보통은 두 언어를 모두 내고 CSS(<html data-lang>)로 전환한다.
+ * 단, 언어별 URL 이 따로 있는 페이지(글 상세 /cve/<id>/ · /ko/cve/<id>/)는 렌더 시작 시
+ * Astro.locals.pageLang 을 정해 두고, 그 경우 그 언어 하나만 낸다 — 두 URL 이 같은 이중 언어
+ * HTML 이면 Google 이 서로의 중복으로 보고 한쪽을 색인하지 않는다("크롤링됨 - 현재 색인이 생성되지 않음").
+ */
 import { UI, type UIKey } from '../lib/i18n';
 interface Props { k?: UIKey; ko?: string; en?: string }
 const { k, ko, en } = Astro.props;
 const s = k ? UI[k] : { ko: ko ?? '', en: en ?? ko ?? '' };
+const only = Astro.locals.pageLang;
 ---
-{s.ko === s.en ? <Fragment>{s.ko}</Fragment> : <><span class="l-ko">{s.ko}</span><span class="l-en" lang="en">{s.en}</span></>}
+{only ? <Fragment>{s[only]}</Fragment>
+  : s.ko === s.en ? <Fragment>{s.ko}</Fragment>
+  : <><span class="l-ko">{s.ko}</span><span class="l-en" lang="en">{s.en}</span></>}

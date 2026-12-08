@@ -21,6 +21,7 @@ export const UI = {
   },
   'nav.home': { ko: '아카이브', en: 'Archive' },
   'nav.classes': { ko: '취약점 유형', en: 'Classes' },
+  'nav.labs': { ko: '실습 랩', en: 'Labs' },
   'nav.quiz': { ko: '퀴즈', en: 'Quiz' },
   'nav.ai': { ko: 'AI 보안', en: 'AI Security' },
   'nav.about': { ko: '소개', en: 'About' },

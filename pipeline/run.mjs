@@ -7,6 +7,7 @@
  *   3) 초안   Claude API 로 8섹션 해설 작성
  *   4) 저장   content/posts/<id>.md  (status: needs_review — 공개되지 않음)
  *   5) 사실확인 NVD·링크·커밋 diff 자동 대조 + AI 교차 검증 (factcheck.mjs)
+ *   5b) 실습 랩  labs/<id>/ 교육용 재현 하네스 + 글에 challenge 블록 (lab.mjs, 실행당 F2S_LABS 개)
  *   6) 알림   검토 요청 메일 (CI 에서는 PR 생성 후 notify.mjs 가 PR 링크와 함께 발송)
  *
  * 사용: npm run pipeline            (로컬: 초안 생성 + SMTP 설정 시 메일)
@@ -22,6 +23,7 @@ import { writeDraft, translateToKorean } from './draft.mjs';
 import { sendReviewMail } from './notify.mjs';
 import { factCheck, ICON } from './factcheck.mjs';
 import { extractFacts, isVerified, setFrontmatter } from './facts.mjs';
+import { buildLab, addChallenge } from './lab.mjs';
 import { findWeaponized } from '../src/plugins/safety-patterns.mjs';
 import { SECTIONS, matchSection } from '../src/lib/sections.mjs';
 
@@ -94,6 +96,7 @@ function toMarkdownEn(c, d) {
 async function main() {
   const noMail = process.argv.includes('--no-mail');
   const result = { ranAt: new Date().toISOString(), candidates: 0, drafts: [], errors: [] };
+  let labsMade = 0;
 
   console.log(`[pipeline] NVD 수집: 최근 ${config.lookbackHours}시간`);
   const raw = await fetchRecentCves({ lookbackHours: config.lookbackHours, apiKey: config.nvdApiKey });
@@ -136,11 +139,30 @@ async function main() {
           warnings.push(`핵심 사실 추출 실패: ${String(e.message).slice(0, 100)}`);
         }
         if (isVerified(factcheck)) fm = setFrontmatter(fm, 'verified', new Date().toISOString().slice(0, 10));
+        // 실습 랩 — 사실 확인에서 ❌ 가 아닌 초안에만, 실행당 maxLabs 개까지
+        let lab = null;
+        if (labsMade < config.maxLabs && factcheck.overall !== 'fail') {
+          try {
+            console.log(`[pipeline] ${c.id} 실습 랩 설계 중${config.labVerify ? ' (Docker 실행 확인 포함)' : ''}…`);
+            lab = await buildLab({ id: c.id, title: d.title, cwe: cwe ?? '', cweLabel: d.cweLabel, difficulty: d.difficulty, body: en.body }, { root, model: config.model, verify: config.labVerify });
+            if (lab.status === 'created') {
+              fm = addChallenge(fm, lab.challenge);
+              labsMade++;
+              console.log(`[pipeline] ✓ ${lab.dir}/ — ${lab.verify.detail}`);
+            } else console.log(`[pipeline] ${c.id} 랩 건너뜀: ${lab.reason}`);
+          } catch (e) {
+            lab = { status: 'error', reason: String(e.message).slice(0, 300) };
+            console.error(`[pipeline] ✗ ${c.id} 랩: ${lab.reason}`);
+          }
+        } else if (config.maxLabs > 0 && factcheck.overall === 'fail') {
+          lab = { status: 'skipped', reason: '사실 확인 ❌ — 글을 먼저 고친 뒤 랩을 만든다' };
+        }
         writeFileSync(join(root, file), fm);
         result.drafts.push({
           id: c.id, file, title: d.title, cvss: c.cvss, severity: c.severity,
           cwe: cwe ?? '', cweLabel: d.cweLabel, reviewNotes: d.reviewNotes || '- 없음', warnings, model: d.model,
           factcheck,
+          lab: lab && { status: lab.status, dir: lab.dir, files: lab.files, verify: lab.verify, warnings: lab.warnings ?? [], reason: lab.reason },
         });
         console.log(`[pipeline] ✓ ${file} + ${enFile} — 사실 확인 ${ICON[factcheck.overall]}${warnings.length ? ` (형식 경고 ${warnings.length})` : ''}`);
       } catch (e) {

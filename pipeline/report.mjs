@@ -17,12 +17,26 @@ export const HOW_TO = [
   '1. 각 초안의 판정을 본다.',
   '   ✅ → 3번으로.  🟡 → 🟡 항목만 해당 링크를 열어 맞는지 확인하고 고친다.  ❌ → 고칠 자신이 없으면 그 파일을 지운다.',
   '2. "검토 메모(모델 작성)"에 적힌 불확실한 부분도 같은 방식으로 확인한다.',
+  '   🚩 실습 랩이 있으면 labs/<id>/ 에서 docker compose run --rm lab 으로 재현·패치 확인이 되는지 본다. 마음에 안 들면 그 폴더와 글의 challenge 블록을 지운다.',
   '3. 공개할 글은 프런트매터의 status: needs_review 를 status: published 로 바꿔 이 PR 브랜치에 커밋한다.',
   '4. PR 을 머지하면 사이트가 자동 배포된다. (❌ 가 남은 글을 published 로 바꾸면 CI 가 머지를 막는다.)',
   '   하나도 공개하지 않을 거면 PR 을 닫으면 된다.',
 ];
 
 const levelOrder = { fail: 0, warn: 1, pass: 2, info: 3 };
+
+/** 🚩 실습 랩 결과 → 줄 목록 */
+function labLines(lab) {
+  if (!lab) return [];
+  if (lab.status === 'created') {
+    return [
+      `🚩 실습 랩: \`${lab.dir}/\` (${lab.files.length}개 파일) — 글에 challenge 블록 추가됨`,
+      `${ICON[lab.verify.level]} ${lab.verify.detail}`,
+      ...lab.warnings.map((w) => `⚠ ${w}`),
+    ];
+  }
+  return [`🚩 실습 랩 ${lab.status === 'error' ? '생성 실패' : '건너뜀'}: ${lab.reason}`];
+}
 
 function factLines(fc) {
   if (!fc) return [];
@@ -47,6 +61,7 @@ export function prBody(result) {
     );
     if (d.factcheck) out.push(`**${VERDICT[d.factcheck.overall]}**`, '', ...factLines(d.factcheck).map((l) => `- ${l}`), '');
     if (d.warnings.length) out.push('**⚠ 형식 검사 경고**', ...d.warnings.map((w) => `- ${w}`), '');
+    if (d.lab) out.push('**실습 랩**', ...labLines(d.lab).map((l) => `- ${l}`), '');
     out.push('**검토 메모(모델 작성)**', d.reviewNotes, '');
   }
   if (result.errors.length) out.push('### 처리 오류', ...result.errors.map((e) => `- ${e.id}: ${e.error}`));
@@ -68,6 +83,11 @@ export function mailDraftBlock(d) {
   if (d.warnings.length) {
     text.push('  ⚠ 형식 검사 경고:', ...d.warnings.map((w) => `    - ${w}`));
     html.push(`<p style="color:#b42318"><b>⚠ 형식 검사 경고</b></p><ul>${d.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`);
+  }
+  if (d.lab) {
+    const lines = labLines(d.lab);
+    text.push('  실습 랩:', ...lines.map((l) => `    ${l}`));
+    html.push(`<p><b>실습 랩</b></p><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`);
   }
   text.push('  검토 메모(모델 작성):', ...d.reviewNotes.split('\n').map((l) => `    ${l}`), '');
   html.push(`<p><b>검토 메모(모델 작성)</b></p><pre style="white-space:pre-wrap">${esc(d.reviewNotes)}</pre>`);

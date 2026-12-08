@@ -172,11 +172,25 @@ generated_by: pipeline     # 있으면 "파이프라인 생성 · 사람 검토 
  4) 저장   content/posts/<id>.md (+ en/<id>.md), status: needs_review  ← 사이트에 공개되지 않음
            형식 검사: 무기화 패턴 줄 삭제, 섹션·flow·diff 유무 확인 → 경고로 기록
  5) 사실확인 pipeline/factcheck.mjs — 아래 "자동 사실 확인" 참고 → 초안마다 ✅/🟡/❌ 판정
+ 5b) 실습 랩 pipeline/lab.mjs — ❌ 가 아닌 초안에 labs/<id>/ 교육용 재현 하네스 + 글에 challenge 블록 (아래 "실습 랩 자동 생성")
  6) 알림   drafts/<날짜> 브랜치로 검토 PR 생성 → REVIEW_EMAIL 로 검토 요청 메일 (판정·검토 메모·경고 포함)
  7) 공개   사람이 PR 에서 고치고 status: published 로 바꿔 머지 → deploy.yml 이 재배포
 ```
 
 모델에게는 확인한 사실만 쓰고, 확인하지 못한 부분은 `REVIEW_NOTES` 로 따로 보고하도록 지시합니다(메일과 PR 본문에 그대로 들어감).
+
+### 실습 랩 자동 생성 (`pipeline/lab.mjs`)
+
+실행마다 `F2S_LABS`개(기본 1)의 초안에 `labs/CVE-2026-6722` 와 같은 형식의 랩을 만듭니다. 실제 제품 코드가 아니라 결함의 **모양만 재현하는 작은 프로그램**이고, 취약/패치 두 빌드와 재현 스크립트(`run.sh`)가 들어 있습니다. 모델이 "장난감으로 안전하게 보여 줄 수 없다"고 판단하면 건너뜁니다.
+
+모델 출력을 그대로 믿지 않고 다음을 강제합니다. 하나라도 어기면 랩을 쓰지 않고 PR 에 사유만 남깁니다.
+
+- 파일 경로·확장자·크기 제한, 무기화 패턴 검사, 네트워크 코드(소켓·HTTP 클라이언트 등) 금지, Dockerfile `EXPOSE` 금지
+- `docker-compose.yml` 은 파이프라인의 고정 템플릿(인터넷 차단 `internal` 네트워크, `cap_drop: ALL`, `no-new-privileges`, 메모리·프로세스 제한)
+- 플래그는 파이프라인이 무작위로 만들고, 소스에는 평문이 아니라 XOR 로 섞은 바이트와 키만 넣는다. 프로그램이 결함 경로에서만 풀어 출력하고, 글에는 SHA-256 해시만 둔다 (평문이 어느 파일에든 남거나 README·run.sh·inputs 에 들어가면 거부). 로컬 랩이라 소스를 분석하면 풀 수는 있지만, 파일을 열어 보는 것만으로는 보이지 않는다
+- `F2S_LAB_VERIFY=1`(CI 기본)이면 네트워크를 끈 채 Docker 로 빌드하고, 네트워크 없는 컨테이너에서 `run.sh` 를 돌려 **재현됨 / 패치 확인됨** 표시와 플래그 비노출을 확인하고, 모델이 따로 낸 풀이 스크립트(저장하지 않음)로 **취약 빌드에선 플래그가 풀리고 패치 빌드에선 안 풀리는지** 확인. 실패하면 랩을 버린다
+
+검토자는 PR 에서 `labs/<id>/` 를 `docker compose run --rm lab` 으로 돌려 보고, 마음에 안 들면 그 폴더와 글의 `challenge:` 블록을 지우면 됩니다.
 
 ### 자동 사실 확인 (`pipeline/factcheck.mjs`)
 
@@ -222,7 +236,7 @@ node --env-file=.env pipeline/factcheck.mjs --ai content/posts/<id>.md   # AI �
 
    받는 주소를 Secret 으로 두는 이유: 공개 저장소 코드에 메일 주소가 남으면 스팸 수집 대상이 됩니다.
 2. **Settings → Actions → General** → "Allow GitHub Actions to create and approve pull requests" 체크.
-3. (선택) **Variables** 에 `F2S_MIN_CVSS`(기본 4.0), `F2S_MAX_DRAFTS`, `F2S_LOOKBACK_HOURS`, `F2S_AI_FACTCHECK`, `F2S_SELECT_MODE`(`top` 이면 예전처럼 점수 높은 순).
+3. (선택) **Variables** 에 `F2S_MIN_CVSS`(기본 4.0), `F2S_MAX_DRAFTS`, `F2S_LOOKBACK_HOURS`, `F2S_AI_FACTCHECK`, `F2S_SELECT_MODE`(`top` 이면 예전처럼 점수 높은 순), `F2S_LABS`(실행당 랩 수, 0 이면 끔), `F2S_LAB_VERIFY`(0 이면 Docker 실행 확인 끔).
 4. **Actions → cve-pipeline → Run workflow** 로 바로 한 번 실행해 볼 수 있습니다.
 
 ### 로컬 실행
@@ -233,7 +247,7 @@ node --env-file=.env pipeline/run.mjs        # 초안 생성 + (SMTP 설정 시)
 npm run pipeline:dry                          # Claude 호출 없이 후보 선별만 확인
 ```
 
-비용 상한은 `F2S_MAX_DRAFTS`(실행당 초안 수)로 조절합니다. 초안 1건당 Claude 호출은 작성·번역·AI 사실 확인 3번입니다.
+비용 상한은 `F2S_MAX_DRAFTS`(실행당 초안 수)로 조절합니다. 초안 1건당 Claude 호출은 작성·번역·AI 사실 확인 3번이고, 랩을 만드는 초안은 1번 더 듭니다(`F2S_LABS`).
 
 ---
 

@@ -1,0 +1,88 @@
+---
+/**
+ * /labs/ — 챌린지(frontmatter.challenge)가 있는 published 글을 실습 랩 목록으로 모은다.
+ * 랩 자체(취약 코드)는 사이트가 아니라 저장소 labs/<id>/ 에 있고, 격리된 로컬 Docker 에서만 돌린다.
+ */
+import Base from '../layouts/Base.astro';
+import T from '../components/T.astro';
+import { getPublishedPosts } from '../lib/posts';
+import { cweName } from '../data/cwe';
+import { url, postPath, labHref } from '../lib/url';
+
+const posts = await getPublishedPosts();
+const labs = posts.filter((p) => p.challenge);
+const pair = (v: string | { ko: string; en: string } | undefined) => (v == null ? null : typeof v === 'string' ? { ko: v, en: v } : v);
+
+const how = [
+  { ko: '랩 받기', en: 'Get the lab', dko: 'Docker 설정과 취약·패치 두 빌드가 들어 있습니다.', den: 'Docker setup with a vulnerable and a patched build.' },
+  { ko: '격리된 환경에서 실습', en: 'Work offline', dko: '인터넷과 분리된 컨테이너에서 결함을 재현하고 패치를 확인합니다.', den: 'Reproduce the flaw and confirm the patch in an internet-isolated container.' },
+  { ko: '플래그 제출', en: 'Submit the flag', dko: '글의 챌린지 칸에 넣으면 브라우저 안에서 채점합니다.', den: 'Enter it in the post’s challenge box — it is checked in your browser.' },
+];
+---
+<Base title="Labs" active="labs" description="Hands-on labs: reproduce each flaw and verify the patch in an isolated Docker container.">
+  <header class="page-head lab-head">
+    <p class="kicker"><T ko="실습" en="Hands-on" /></p>
+    <h1><T k="nav.labs" /></h1>
+    <p class="lead"><T ko="글에서 읽은 결함을 직접 재현하고, 패치가 그 흐름을 끊는지 확인하는 실습 환경입니다." en="Reproduce the flaw you read about, then confirm the patch cuts it off — in your own isolated environment." /></p>
+  </header>
+
+  <ol class="lab-how">
+    {how.map((s, i) => (
+      <li><span class="lab-how-n">{i + 1}</span><b><T ko={s.ko} en={s.en} /></b><span><T ko={s.dko} en={s.den} /></span></li>
+    ))}
+  </ol>
+
+  <section aria-labelledby="lab-list-h">
+    <h2 id="lab-list-h" class="section-title"><T ko={`랩 ${labs.length}개`} en={`${labs.length} ${labs.length === 1 ? 'lab' : 'labs'}`} /></h2>
+    {labs.length === 0 ? (
+      <p class="empty"><T ko="아직 공개된 랩이 없습니다." en="No labs published yet." /></p>
+    ) : (
+      <div class="lab-grid">
+        {labs.map((p) => {
+          const c = p.challenge!;
+          const obj = pair(c.objective);
+          const name = cweName(p.cwe, p.cweLabel);
+          return (
+            <article class="lab-card">
+              <p class="lab-top">
+                <span class="lab-id">{p.id}</span>
+                <span class="lab-env"><T k={c.env === 'vulhub' ? 'ch.env.vulhub' : 'ch.env.docker'} /></span>
+              </p>
+              <h3><a href={url(postPath(p.id) + '#challenge')}><T ko={p.title} en={p.titleEn ?? p.title} /></a></h3>
+              {obj && <p class="lab-obj"><T ko={obj.ko} en={obj.en} /></p>}
+              <p class="lab-meta">
+                <T ko={name.ko} en={name.en} /> · <T k={`diff.${p.difficulty}`} /> · <T ko={`과제 ${c.tasks.length}개`} en={`${c.tasks.length} tasks`} />
+              </p>
+              <p class="lab-actions">
+                <a class="btn btn-primary" href={labHref(p.id, c.lab)} target="_blank" rel="noopener noreferrer external"><T k="ch.getLab" /></a>
+                <a class="btn btn-ghost" href={url(postPath(p.id) + '#challenge')}><T ko="글과 챌린지 보기" en="Read the write-up" /></a>
+              </p>
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </section>
+
+  <p class="lab-rule"><T ko="랩은 교육용 재현 환경입니다. 본인 소유의 격리된 시스템에서만 실행하세요. 무기화된 익스플로잇은 포함하지 않습니다." en="Labs are teaching harnesses. Run them only on isolated systems you own. No weaponized exploits are included." /> <a href={url('about/#principles')}><T ko="원칙" en="Principles" /></a></p>
+</Base>
+
+<style>
+  .lab-how { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .lab-how li { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .lab-how b { color: var(--fg); font-size: 16px; }
+  .lab-how-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font: 700 13px var(--mono); }
+  .lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+  .lab-card { display: flex; flex-direction: column; gap: 10px; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); }
+  .lab-card:hover { border-color: var(--accent); }
+  .lab-top { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: 13px var(--mono); color: var(--muted); }
+  .lab-env { color: var(--accent); }
+  .lab-card h3 { margin: 0; font-size: 19px; line-height: 1.4; }
+  .lab-card h3 a { color: var(--fg); }
+  .lab-obj { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--fg-2); }
+  .lab-meta { margin: 0; font: 13px var(--mono); color: var(--muted); }
+  .lab-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: auto 0 0; padding-top: 8px; }
+  .lab-actions .btn { font-family: var(--mono); border-radius: 8px; }
+  .lab-rule { margin: 40px 0 0; font-size: 13px; color: var(--muted); }
+  @media (max-width: 900px) { .lab-how, .lab-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

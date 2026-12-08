@@ -14,7 +14,7 @@ import FactsBox from './FactsBox.astro';
 import { answerSentence } from '../lib/answer';
 import { fmtDate, type Post } from '../lib/posts';
 import { SECTIONS } from '../lib/sections.mjs';
-import { url, abs, postPath } from '../lib/url';
+import { url, abs, postPath, labHref as labLink } from '../lib/url';
 import { cweName as nameOf } from '../data/cwe';
 
 interface Props { post: Post; all: Post[]; lang: 'en' | 'ko' }
@@ -26,9 +26,8 @@ const { Content } = await render(p.entry);
 const ContentEn = p.en ? (await render(p.en)).Content : null;
 const hasEn = !!ContentEn;
 const related = all.filter((x) => x.cwe === p.cwe && x.id !== p.id).slice(0, 4);
-// 🚩 챌린지 랩 링크 — 저장소의 labs/<id>/ 로 연결 (기본 브랜치 기준)
-const REPO_TREE = 'https://github.com/1j1ne/flaw2shell/tree/main/';
-const labHref = p.challenge ? REPO_TREE + (p.challenge.lab ?? `labs/${p.id}`) : undefined;
+// 🚩 챌린지 랩 링크 — 저장소의 labs/<id>/ 로 연결
+const labHref = p.challenge ? labLink(p.id, p.challenge.lab) : undefined;
 const isCve = /^CVE-\d{4}-\d{4,}$/i.test(p.id);
 const official = isCve
   ? [

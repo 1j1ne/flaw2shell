@@ -4,6 +4,7 @@ import '@fontsource/noto-sans-kr/700.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '../styles/global.css';
 import T from '../components/T.astro';
+import Analytics from '../components/Analytics.astro';
 import { UI } from '../lib/i18n';
 import { url, abs } from '../lib/url';
 
@@ -75,6 +76,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         d.dataset.theme = t; d.dataset.lang = l; d.lang = l;
       })();
     </script>
+    <Analytics />
   </head>
   <body>
     <a class="skip" href="#main"><T k="nav.skip" /></a>

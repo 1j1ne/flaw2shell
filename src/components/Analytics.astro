@@ -1,0 +1,12 @@
+---
+/**
+ * 방문자 통계 — GoatCounter (쿠키 없음, 개인 식별 정보 저장 안 함).
+ * 빌드 시 GOATCOUNTER_CODE(예: "flaw2shell" → https://flaw2shell.goatcounter.com)가 있을 때만 스크립트를 넣는다.
+ * 로컬 개발·PR 빌드에는 값이 없으므로 집계되지 않는다.
+ */
+const code = (process.env.GOATCOUNTER_CODE || '').trim().toLowerCase();
+const valid = /^[a-z0-9][a-z0-9-]{1,48}$/.test(code);
+if (code && !valid) throw new Error(`GOATCOUNTER_CODE 형식이 잘못됨: "${code}"`);
+const endpoint = `https://${code}.goatcounter.com/count`;
+---
+{valid && <script is:inline async data-goatcounter={endpoint} src="https://gc.zgo.at/count.js"></script>}

@@ -48,10 +48,20 @@ jobs:
           # 커스텀 도메인(flaw2shell.com) — 도메인 루트에서 서비스하므로 하위 경로 없음
           SITE_URL: https://flaw2shell.com
           BASE_PATH: /
+          # 방문자 통계(GoatCounter) 코드 — 저장소 Settings → Variables 의 GOATCOUNTER_CODE. PR 빌드에는 넣지 않음
+          GOATCOUNTER_CODE: ${{ github.event_name != 'pull_request' && vars.GOATCOUNTER_CODE || '' }}
+      - name: Detect newly published posts (dist sitemap vs live sitemap, before deploy)
+        id: announce
+        if: github.event_name != 'pull_request'
+        env:
+          SITE_URL: https://flaw2shell.com
+        run: node pipeline/announce.mjs detect
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
           path: dist
+    outputs:
+      new_ids: ${{ steps.announce.outputs.ids }}
 
   deploy:
     if: github.event_name != 'pull_request'
@@ -63,3 +73,21 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # 새로 공개된 글 알리기: IndexNow 색인 요청 + Bluesky 게시 (배포가 끝난 뒤, 새 글이 있을 때만)
+  announce:
+    if: github.event_name != 'pull_request' && needs.build.outputs.new_ids != ''
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: IndexNow + Bluesky
+        env:
+          SITE_URL: https://flaw2shell.com
+          NEW_IDS: ${{ needs.build.outputs.new_ids }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+        run: node pipeline/announce.mjs publish "$NEW_IDS"

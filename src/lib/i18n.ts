@@ -9,7 +9,7 @@ export const UI = {
   'site.tagline': { ko: '패치 한 줄이 왜 RCE를 막는가', en: 'Why one patched line stops an RCE' },
   'site.desc': {
     ko: '공개된 CVE를 골라 결함의 원리와 익스플로잇 흐름을 개념 중심으로 해설하는 보안 학습 사이트',
-    en: 'Curated, concept-first explanations of public CVEs: what the flaw is and how exploitation works',
+    en: 'Flaw2shell is a security-learning archive: each post takes one public CVE and shows how the flaw reaches code execution, and exactly where the patch cuts it off.',
   },
   'site.masthead': {
     ko: '공개 CVE 해설 아카이브 — 결함이 코드 실행까지 이어지는 길과, 패치가 그 길을 끊는 자리',

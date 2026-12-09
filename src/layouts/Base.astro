@@ -25,7 +25,7 @@ interface Props {
 const { title, description = UI['site.desc'].en, active = '', lang = 'en', alternates, ogImage = 'og/default.png', ogType = 'website', masthead = false } = Astro.props;
 // 한 언어만 렌더한 페이지(글 상세)는 저장된 언어 선호로 바꾸면 안 된다 — 언어 버튼은 짝 URL 로 이동한다
 const fixedLang = lang === 'ko' || !!Astro.locals.pageLang;
-const fullTitle = title ? `${title} · flaw2shell` : 'flaw2shell — ' + UI['site.tagline'].en;
+const fullTitle = title ? `${title} · flaw2shell` : 'Flaw2shell';
 const nav = [
   { href: 'archive/', key: 'nav.home', id: 'archive' },
   { href: 'classes/', key: 'nav.classes', id: 'classes' },
